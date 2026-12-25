@@ -1,5 +1,5 @@
 {
-  "version": 26,
+  "version": 27,
   "name": "Teclado do Ivan",
-  "notes": "Botão Treinar em cada música, faixa com o nome no Treino e demonstração automática ao abrir."
+  "notes": "Botão Ouvir a música no Casio, acompanhamento completo pelo MIDI de saída."
 }
