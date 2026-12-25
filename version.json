@@ -1,5 +1,5 @@
 {
-  "version": 40,
+  "version": 41,
   "name": "Teclado do Ivan",
-  "notes": "Modulos livres, iniciar pular e revisitar qualquer missao."
+  "notes": "Menu compacto de missoes na pagina inicial."
 }
