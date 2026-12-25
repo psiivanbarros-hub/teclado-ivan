@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "name": "Teclado do Ivan",
-  "notes": "Some a faixa de instalar quando o app ja esta instalado."
+  "notes": "Botao Atualizar sempre visivel no topo do app."
 }

@@ -77,7 +77,14 @@
 </head>
 <body>
 <main>
-  <div class="kicker">Teclado do Ivan · versão 7 · Casio CT-X5000</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div class="kicker">Teclado do Ivan · versão 8 · Casio CT-X5000</div>
+    <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#fff8ea;color:#22304a;border:1px solid #e3d3a8;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      <span id="checkUpdateLabel">Atualizar</span>
+    </button>
+  </div>
+  <div id="updateStatus" style="display:none;color:#68758c;font-size:15px;margin:8px 0"></div>
   <div id="updateBar" style="display:none;color:#22304a;background:#eef6f0;border:1px solid #9fd8b4;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <span><b>Nova versão do app disponível.</b> Toque em atualizar, sem baixar nada de novo e sem perder seu progresso.</span>
     <button id="updateNow">Atualizar agora</button>
@@ -417,6 +424,19 @@ if("serviceWorker" in navigator){
   let refreshing=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(refreshing) return; refreshing=true; location.reload(); });
 }
+$("checkUpdate").onclick=async()=>{
+  const label=$("checkUpdateLabel"), status=$("updateStatus");
+  label.textContent="Procurando..."; status.style.display="block"; status.textContent="Procurando atualização do app...";
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(reg){ await reg.update(); }
+    await new Promise(r=>setTimeout(r,1200));
+    const reg2=await navigator.serviceWorker.getRegistration();
+    if(reg2 && reg2.waiting){ status.textContent="Tem versão nova. Tocando em atualizar para você."; reg2.waiting.postMessage("SKIP_WAITING"); return; }
+    status.textContent="Você já está na versão mais nova do app.";
+  }catch(e){ status.textContent="Não consegui procurar agora. Confere a internet e toca de novo."; }
+  label.textContent="Atualizar";
+};
 $("updateNow").onclick=async()=>{
   const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
   if(reg && reg.waiting){ reg.waiting.postMessage("SKIP_WAITING"); }
