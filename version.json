@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "name": "Teclado do Ivan",
-  "notes": "Barra de cima clarinha, quase branca, igual ao Casa Barros."
+  "notes": "Botao Atualizar sem mensagem quando ja esta na versao mais nova."
 }
