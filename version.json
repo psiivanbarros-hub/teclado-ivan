@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "name": "Teclado do Ivan",
-  "notes": "Demonstração animada com som e treino guiado ao tocar em uma música."
+  "notes": "Botão Treinar em cada música, faixa com o nome no Treino e demonstração automática ao abrir."
 }
