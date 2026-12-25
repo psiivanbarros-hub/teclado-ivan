@@ -89,7 +89,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 28 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 29 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -226,18 +226,53 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
     </div>
   </section>
   <section class="aba" id="aba-teoria">
-    <h1>Teoria</h1>
-    <p>Consulta rápida para usar enquanto toca em família.</p>
-    <div class="modulo"><div class="nivel">Os 4 acordes da Missão 1</div><h2>C, Am, F e G</h2>
-      <div class="item"><span><b>C</b> maior</span><span>Dó, Mi, Sol</span></div>
-      <div class="item"><span><b>Am</b> menor</span><span>Lá, Dó, Mi</span></div>
-      <div class="item"><span><b>F</b> maior</span><span>Fá, Lá, Dó</span></div>
-      <div class="item"><span><b>G</b> maior</span><span>Sol, Si, Ré</span></div></div>
-    <div class="modulo"><div class="nivel">Campo harmônico de Dó maior</div><h2>Os acordes que combinam</h2>
-      <p>C, Dm, Em, F, G, Am e Bdim. A volta C, Am, F, G usa os graus 1, 6, 4 e 5, a base de muitas músicas de louvor.</p></div>
-    <div class="modulo"><div class="nivel">Transposição</div><h2>Mudar o tom para quem canta</h2>
-      <p>Se a música ficou alta para a voz, desça todos os acordes na mesma distância. Em breve, esta aba ganha a tabela de transposição completa.</p></div>
-  </section>
+<h1>Teoria</h1>
+<p>Consulta rápida para usar enquanto toca em família, sem decoreba. A teoria aparece aqui e volta dentro de cada missão, colada na prática.</p>
+<div class="modulo"><div class="nivel">Acordes básicos</div><h2>Notas de cada acorde</h2>
+<div class="item"><span><b>C</b> Dó maior</span><span>Dó, Mi, Sol</span></div>
+<div class="item"><span><b>Dm</b> Ré menor</span><span>Ré, Fá, Lá</span></div>
+<div class="item"><span><b>Em</b> Mi menor</span><span>Mi, Sol, Si</span></div>
+<div class="item"><span><b>F</b> Fá maior</span><span>Fá, Lá, Dó</span></div>
+<div class="item"><span><b>G</b> Sol maior</span><span>Sol, Si, Ré</span></div>
+<div class="item"><span><b>Am</b> Lá menor</span><span>Lá, Dó, Mi</span></div>
+<div class="item"><span><b>D</b> Ré maior</span><span>Ré, Fá sustenido, Lá</span></div>
+<div class="item"><span><b>A</b> Lá maior</span><span>Lá, Dó sustenido, Mi</span></div>
+<div class="item"><span><b>E</b> Mi maior</span><span>Mi, Sol sustenido, Si</span></div>
+<div class="item"><span><b>Bm</b> Si menor</span><span>Si, Ré, Fá sustenido</span></div></div>
+<div class="modulo"><div class="nivel">Acordes de adoração</div><h2>Sétimas e suspensos</h2>
+<div class="item"><span><b>C7M</b></span><span>Dó, Mi, Sol, Si</span></div>
+<div class="item"><span><b>Am7</b></span><span>Lá, Dó, Mi, Sol</span></div>
+<div class="item"><span><b>F7M</b></span><span>Fá, Lá, Dó, Mi</span></div>
+<div class="item"><span><b>Gsus</b></span><span>Sol, Dó, Ré</span></div>
+<div class="item"><span><b>Dm7</b></span><span>Ré, Fá, Lá, Dó</span></div>
+<div class="item"><span><b>G/B</b> inversão</span><span>Si no baixo, Sol, Si, Ré na mão direita</span></div></div>
+<div class="modulo"><div class="nivel">Campo harmônico</div><h2>Os acordes que combinam em cada tom</h2>
+<div class="item"><span><b>Dó maior</b></span><span>C, Dm, Em, F, G, Am</span></div>
+<div class="item"><span><b>Sol maior</b></span><span>G, Am, Bm, C, D, Em</span></div>
+<div class="item"><span><b>Ré maior</b></span><span>D, Em, F sustenido menor, G, A, Bm</span></div>
+<div class="item"><span><b>Lá maior</b></span><span>A, Bm, C sustenido menor, D, E, F sustenido menor</span></div>
+<p>A volta mais usada no louvor é 1, 6, 4, 5. Em Dó: C, Am, F, G. Em Sol: G, Em, C, D.</p></div>
+<div class="modulo"><div class="nivel">Transposição</div><h2>Mudar o tom para quem canta</h2>
+<div class="item"><span>De <b>Dó</b> para <b>Sol</b></span><span>C vira G, Am vira Em, F vira C, G vira D</span></div>
+<div class="item"><span>De <b>Dó</b> para <b>Ré</b></span><span>C vira D, Am vira Bm, F vira G, G vira A</span></div>
+<div class="item"><span>De <b>Sol</b> para <b>Dó</b></span><span>G vira C, Em vira Am, C vira F, D vira G</span></div>
+<p>Se a música ficou alta para a voz, desça todos os acordes na mesma distância. Se ficou baixa, suba todos juntos.</p></div>
+<div class="modulo"><div class="nivel">Ritmo e leitura</div><h2>Contagem e símbolos</h2>
+<div class="item"><span><b>Compasso 4 por 4</b></span><span>Contar 1, 2, 3, 4 e trocar no 1</span></div>
+<div class="item"><span><b>m</b> depois da letra</span><span>Acorde menor, como Am</span></div>
+<div class="item"><span><b>7M</b></span><span>Sétima maior, som de adoração</span></div>
+<div class="item"><span><b>sus</b></span><span>Suspenso, pede resolução no acorde seguinte</span></div>
+<div class="item"><span><b>Barra</b>, como G/B</span><span>Nota depois da barra vai no baixo</span></div></div>
+</section>
+<section class="aba" id="aba-progresso">
+<h1>Progresso</h1>
+<div class="modulo"><div class="nivel">Módulo Inicial</div><h2>Missão 1, os 4 acordes</h2>
+<div class="item"><span>Voltas completas</span><span id="progVoltas">0</span></div>
+<div class="item"><span>Pontos</span><span id="progPontos">0</span></div></div>
+<div class="modulo"><div class="nivel">Sincronização</div><h2>Progresso em todos os aparelhos</h2>
+<p id="syncStatus">Entre com sua conta Google uma vez em cada aparelho e seu progresso fica igual no Mac, no iPad e no celular, sem senha do aplicativo.</p>
+<button id="googleBtn">Entrar com Google</button></div>
+</section>
 </main>
 <nav class="abas"><button data-aba="treino" class="ativa">Treino</button><button data-aba="modulos">Módulos</button><button data-aba="musicas">Músicas</button><button data-aba="professor">Professor</button><button data-aba="teoria">Teoria</button><button data-aba="progresso">Progresso</button></nav>
 <script>
@@ -472,7 +507,7 @@ async function loadProgress(){
     await syncProgress();
   }catch(e){}
 }
-function showLogged(email){
+function showLogged(email){const ss=document.getElementById("syncStatus");if(ss)ss.textContent="Sincronizando como "+email+". Seu progresso fica igual no Mac, no iPad e no celular.";const gb=document.getElementById("googleBtn");if(gb)gb.style.display="none";
   const p=$("loginPanel");
   p.style.padding="10px 16px"; p.style.margin="8px 0";
   p.querySelector(".chat-title").style.display="none";
@@ -600,6 +635,9 @@ async function playSong(){listenTimers.forEach(clearTimeout);listenTimers=[];con
  });t+=chords.length*beat*4;}
  listenTimers.push(setTimeout(()=>{step=0;renderSeq();$("feedback").textContent=out?"Você ouviu no timbre do seu Casio. Agora toque você a mesma sequência, que o MIDI acompanha.":"Você ouviu pelo som do computador, porque a saída MIDI do Casio não apareceu. Com o cabo ligado no hub, o som sai no timbre do seu teclado. Agora toque você.";},t+300));}
 const listenBtn=document.getElementById("listenBtn"); if(listenBtn) listenBtn.onclick=playSong;
+
+const googleBtn=document.getElementById("googleBtn");
+if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
 </script>
 </body>
 </html>
