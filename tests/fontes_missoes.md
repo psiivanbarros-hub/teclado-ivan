@@ -15,7 +15,7 @@
 
 - Quando os Santos com baixo: melodia de fontes_melodias.md. Acordes simplificados da coleção Nottingham (reelsr-t, nº 29), de Sol para Dó. Ficaram só C, F e G, sem os acordes de passagem.
 - Poderoso Deus: cifras.com.br, Ministério JST, C, Am, F, Dm, G. A Missão 6 usa a volta simplificada, sem o Dm. O repertório avançado segue a versão de David Nibbering, C9, Am7, F9, Dm7, G.
-- Deus Me Ama: cifras.com.br, Thalles Roberto, acordes G, C e F. A lista do aplicativo traz Mariana Valadão, versão que não foi encontrada.
+- Deus Me Ama: cifras.com.br, Thalles Roberto, acordes G, C e F. A lista do aplicativo trazia Mariana Valadão. O Ivan confirmou o uso da versão de Thalles Roberto.
 - Porque Ele Vive, refrão: cifras.com.br, André Valadão, A, D, A, E, de Lá para Dó.
 - Oceanos, estrofe: cifras.com.br, Kemuel, Bm, D, A, G, de Ré para Dó: Am, C, G, F. A lista do aplicativo trazia Am, F, C, G e foi corrigida.
 - Lugar Secreto: cifras.com.br, Gabriela Rocha. Início F9, Am7, G. Final F7M, Dm7, Am, Em7.
