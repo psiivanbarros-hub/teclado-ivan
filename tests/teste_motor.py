@@ -10,6 +10,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Mudo, 
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_port}/"
 MIDI = '''const inp={state:"connected",name:"MIDI simulado"};
+if(!localStorage.tecladoIvanSegurar)localStorage.tecladoIvanSegurar="off";
 if(!localStorage.tecladoIvanUltimo){localStorage.tecladoIvanUltimo="missao";localStorage.tecladoIvanMissao="Missão 1, os 4 acordes";}
 navigator.requestMIDIAccess=async()=>({inputs:new Map([[1,inp]]),outputs:new Map()});
 window.on=n=>inp.onmidimessage({data:[0x90,n,70]});window.off=n=>inp.onmidimessage({data:[0x80,n,0]});
@@ -99,6 +100,25 @@ with sync_playwright() as p:
         c = b.new_context(viewport={"width":w,"height":h}, service_workers="block"); c.add_init_script(MIDI)
         c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
         confere(f"aula cabe em {w} por {h}, sem rolar", g.evaluate("""()=>[0,2,6].every(i=>{openStep(i);return ["pronto","aula"].every(e=>{setState(e);setLine("Volta completa. O ponto de atenção foi o Fá maior. Encoste os dedos nas teclas antes de apertar.","prof");const f=document.querySelector(".folha");return document.documentElement.scrollHeight<=innerHeight&&f.scrollHeight<=f.clientHeight+1})})"""), True)
+    # Tempo da nota: segurar é parte do acerto
+    T = "localStorage.tecladoIvanSegurar='on';localStorage.tecladoIvanUltimo='passo';"
+    toque = "const toque=async(n,ms)=>{[].concat(n).forEach(on);await zz(ms);[].concat(n).forEach(off)};const linha=()=>document.querySelector('#linha').textContent;"
+    pg = nova(T)
+    confere("dois toques rápidos não passam da primeira nota", pg.evaluate("async()=>{"+toque+"for(let k=0;k<6;k++){await toque(60,60);await zz(60)}return [step,midiHits,midiWrong,linha()]}"), [0, 0, 0, "Segure Dó até o traço encher."])
+    confere("nota segurada passa", pg.evaluate("async()=>{"+toque+"await toque(60,520);return [step,midiHits]}"), [1, 1])
+    confere("nota de 2 tempos solta no meio volta e pede para segurar", pg.evaluate("async()=>{"+toque+"step=4;renderSeq();renderNow();await toque(64,700);return [step,linha(),document.querySelectorAll('.nota')[4].classList.contains('toca')]}"), [4, "Segure Mi por 2 tempos, até os traços encherem.", False])
+    confere("nota de 2 tempos segurada passa", pg.evaluate("async()=>{"+toque+"await toque(64,1150);return step}"), 5)
+    confere("próxima nota cedo não é erro, só pede para esperar", pg.evaluate("async()=>{"+toque+"studentTurn();step=3;renderSeq();on(62);await zz(150);on(64);const a=[midiWrong,linha(),document.querySelectorAll('.pressed-wrong').length];await zz(350);off(62);const b=step;await zz(1150);off(64);return [a,b,step]}"), [[0, "Espere, Ré dura 1 tempo.", 0], 4, 5])
+    for bpm in (60, 96):
+        for dur, estilo in ((.8, "solto"), (1.06, "ligado")):
+            pg = nova(T)
+            r = pg.evaluate("""async([bpm,dur])=>{beatMs=()=>60000/bpm;openStep(1);const b=beatMs(),cs=chords.slice();let t=performance.now()+50;for(const [i,c] of cs.entries()){await zz(Math.max(0,t-performance.now()));const n=c.midis[0],d=c.beats*b,repete=cs[i+1]&&cs[i+1].midis[0]===n;on(n);setTimeout(()=>off(n),dur>1&&!repete?d+25:Math.max(d*.8,d-b*.2));t+=d}await zz(b*2+400);return [midiHits,midiWrong,document.body.dataset.estado]}""", [bpm, dur])
+            confere(f"Ode à Alegria inteira no tempo, {bpm} por minuto, {estilo}", r, [30, 0, "concluida"])
+    pg = nova(T)
+    confere("acorde solto cedo não vale", pg.evaluate("async()=>{"+toque+"openStep(6);await toque([60,64,67],900);return [step,linha()]}"), [0, "Segure o Dó maior por 4 tempos, até os traços encherem."])
+    confere("acorde em toque curto também avisa", pg.evaluate("async()=>{"+toque+"setLine('');await toque([60,64,67],80);return [step,linha()]}"), [0, "Segure o Dó maior por 4 tempos, até os traços encherem."])
+    confere("acorde segurado 3 tempos passa e mostra o próximo", pg.evaluate("async()=>{"+toque+"await toque([60,64,67],2020);return [step,document.querySelector('#target').textContent]}"), [1, "Am"])
+    confere("volta de acordes no tempo, com troca ligada", pg.evaluate("async()=>{openStep(6);midiHits=0;let prev=[];for(let k=0;k<8;k++){const t=targetMidis(chords[k%4]);for(const n of t){on(n);await zz(15)}prev.filter(n=>!t.includes(n)).forEach(off);const falta=2600-45;await zz(falta-150);if(k<7){const seg=targetMidis(chords[(k+1)%4]);t.filter(n=>seg.includes(n)).forEach(off)}await zz(150);prev=t}prev.forEach(off);await zz(400);return [midiHits,midiWrong,document.body.dataset.estado]}"), [8, 0, "concluida"])
     # Voz do professor, com gravações de mentira (1 segundo de silêncio)
     import base64, io, json, re, wave
     buf = io.BytesIO(); w = wave.open(buf, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"\0\0"*24000); w.close()
@@ -107,7 +127,7 @@ with sync_playwright() as p:
     confere("falas sem travessão e sem repetição", [any(c in t for t in textos for c in "\u2013\u2014"), len(textos) == len(set(textos))], [False, True])
     def com_voz(gravadas, vivo):
         c = b.new_context(viewport={"width":1440,"height":900}, service_workers="block"); vivos = []
-        c.add_init_script(MIDI.replace('"off"', '"on"') + """window.sons=[];window.ativos=0;window.maxAtivos=0;window.robo=0;if(window.speechSynthesis)speechSynthesis.speak=()=>robo++;
+        c.add_init_script(MIDI.replace('Voz="off"', 'Voz="on"') + """window.sons=[];window.ativos=0;window.maxAtivos=0;window.robo=0;if(window.speechSynthesis)speechSynthesis.speak=()=>robo++;
           window.Audio=class{constructor(u){this.u=u}play(){sons.push(document.querySelector("#professorSay").textContent);ativos++;maxAtivos=Math.max(maxAtivos,ativos);this.on=true;this.t=setTimeout(()=>{this.fim();this.onended&&this.onended()},300);return Promise.resolve()}fim(){if(this.on){this.on=false;ativos--}}pause(){clearTimeout(this.t);this.fim()}};""")
         def rota(r):
             u = r.request.url
