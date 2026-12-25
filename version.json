@@ -1,5 +1,5 @@
 {
-  "version": 35,
+  "version": 36,
   "name": "Teclado do Ivan",
-  "notes": "Acordes auditados nota a nota e mapa de acordes das musicas corrigido."
+  "notes": "Menu por musica, tocar com o professor, partitura e ouvir pelo piano, sem sair da aba Musicas."
 }

@@ -108,7 +108,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 35 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 36 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -293,6 +293,20 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <p id="syncStatus">Entre com sua conta Google uma vez em cada aparelho e seu progresso fica igual no Mac, no iPad e no celular, sem senha do aplicativo.</p>
 <button id="googleBtn">Entrar com Google</button></div>
 </section>
+<div id="songMenu" style="display:none;position:fixed;inset:0;background:rgba(60,45,20,.45);z-index:50;align-items:center;justify-content:center;padding:18px">
+<div style="background:#fbf6ea;border-radius:22px;max-width:560px;width:100%;padding:26px;box-shadow:0 18px 50px rgba(0,0,0,.25);max-height:90vh;overflow:auto">
+<h2 id="menuTitle" style="margin:0 0 4px"></h2>
+<p id="menuArtist" style="margin:0 0 14px;color:#7a6a4a"></p>
+<div id="menuChords" style="font-size:20px;font-weight:800;margin-bottom:18px"></div>
+<div style="display:grid;gap:10px">
+<button id="menuTrain" style="padding:16px;border:0;border-radius:14px;background:#d9ae55;font-size:18px;font-weight:800;cursor:pointer">Tocar com o professor</button>
+<button id="menuSheet" style="padding:16px;border:2px solid #d9ae55;border-radius:14px;background:#fff;font-size:18px;font-weight:800;cursor:pointer">Ver a partitura</button>
+<button id="menuListen" style="padding:16px;border:2px solid #7fb069;border-radius:14px;background:#fff;font-size:18px;font-weight:800;cursor:pointer">Ouvir pelo piano</button>
+<button id="menuClose" style="padding:12px;border:0;border-radius:14px;background:transparent;font-size:16px;cursor:pointer;color:#7a6a4a">Voltar para as músicas</button>
+</div>
+<div id="menuSheetView" style="display:none;margin-top:18px"></div>
+<p id="menuStatus" style="margin:14px 0 0;color:#5c4d33"></p>
+</div></div>
 </main>
 <nav class="abas"><button data-aba="treino" class="ativa">Treino</button><button data-aba="modulos">Módulos</button><button data-aba="musicas">Músicas</button><button data-aba="professor">Professor</button><button data-aba="teoria">Teoria</button><button data-aba="progresso">Progresso</button></nav>
 <script>
@@ -641,7 +655,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>35){
+    if(v && v.version>36){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -667,7 +681,68 @@ document.querySelectorAll("nav.abas button").forEach(b=>{b.onclick=()=>{
 const profSend=document.getElementById("profSend");
 if(profSend){profSend.onclick=()=>{const v=document.getElementById("profInput").value;document.getElementById("profInput").value="";askTutor(v);};}
 const chordMap={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G:[7,11,2],Dm:[2,5,9],Em:[4,7,11],D:[2,6,9],A:[9,1,4],E:[4,8,11],Bm:[11,2,6]};
-const busca=document.getElementById("buscaMusica"); if(busca){busca.oninput=()=>{const q=busca.value.toLowerCase();document.querySelectorAll(".musica-item").forEach(el=>{const btn=document.createElement("button");btn.textContent="Treinar";btn.style.cssText="background:#d9ae55;border:0;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer";el.appendChild(btn);const open=()=>{const spans=el.querySelectorAll("span");const title=el.querySelector("b").textContent;const list=spans[1].textContent.split(",").map(s=>s.trim());document.querySelector('[data-aba="treino"]').click();window.scrollTo({top:0});const banner=$("songBanner");banner.style.display="block";if(list.every(c=>chordMap[c])){chords=list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));step=0;renderSeq();$("songTitle").textContent="Treino guiado: "+title;$("songInfo").textContent="Sequência "+list.join(", ")+". A demonstração animada começa agora, com som e teclas acendendo. Depois dela, toque você no Casio.";$("feedback").textContent="Assistindo à demonstração de "+title+". Depois é sua vez no Casio.";setTimeout(runDemo,400);}else{$("songTitle").textContent=title;$("songInfo").textContent="Esta música usa acordes de um módulo mais adiante: "+list.join(", ")+". Ela entra no treino guiado quando você chegar lá. Escolha uma do nível inicial para treinar agora.";}};el.style.cursor="pointer";el.onclick=open;btn.onclick=e=>{e.stopPropagation();open();};});}
+const busca=document.getElementById("buscaMusica");
+let menuSong=null;
+function openSongMenu(title,artist,list){
+  menuSong={title,artist,list};
+  $("menuTitle").textContent=title;
+  $("menuArtist").textContent=artist;
+  $("menuChords").textContent="Acordes: "+list.join(", ");
+  $("menuSheetView").style.display="none";
+  $("menuStatus").textContent=list.every(c=>chordMap[c])?"":"Esta música usa acordes de um módulo mais adiante. A partitura e a escuta já funcionam, o treino guiado entra quando você chegar lá.";
+  const m=$("songMenu");m.style.display="flex";
+}
+function closeSongMenu(){$("songMenu").style.display="none";}
+document.querySelectorAll(".musica-item").forEach(el=>{
+  el.style.cursor="pointer";
+  el.onclick=()=>{
+    const spans=el.querySelectorAll("span");
+    const title=el.querySelector("b").textContent;
+    const artist=el.querySelector("small")?el.querySelector("small").textContent:"";
+    const list=spans[1].textContent.split(",").map(s=>s.trim());
+    openSongMenu(title,artist,list);
+  };
+});
+if(busca){busca.oninput=()=>{const q=busca.value.toLowerCase();document.querySelectorAll(".musica-item").forEach(el=>{el.style.display=el.textContent.toLowerCase().includes(q)?"":"none";});};}
+$("menuClose").onclick=closeSongMenu;
+$("songMenu").addEventListener("click",e=>{if(e.target.id==="songMenu")closeSongMenu();});
+$("menuTrain").onclick=()=>{
+  if(!menuSong)return;
+  const {title,list}=menuSong;
+  closeSongMenu();
+  document.querySelector('[data-aba="treino"]').click();window.scrollTo({top:0});
+  const banner=$("songBanner");banner.style.display="block";
+  if(list.every(c=>chordMap[c])){
+    chords=list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));
+    step=0;renderSeq();
+    $("songTitle").textContent="Treino guiado: "+title;
+    $("songInfo").textContent="Sequência "+list.join(", ")+". A demonstração animada começa agora, com som e teclas acendendo. Depois dela, toque você no Casio.";
+    $("feedback").textContent="Assistindo à demonstração de "+title+". Depois é sua vez no Casio.";
+    setTimeout(runDemo,400);
+  }else{
+    $("songTitle").textContent=title;
+    $("songInfo").textContent="Esta música usa acordes de um módulo mais adiante: "+list.join(", ")+". Ela entra no treino guiado quando você chegar lá. Escolha uma do nível inicial para treinar agora.";
+  }
+};
+$("menuSheet").onclick=()=>{
+  if(!menuSong)return;
+  const {title,list}=menuSong;
+  const bars=list.map(c=>{
+    const notes=chordMap[c]?chordMap[c].map(pc=>names[pc]).join(", "):"acorde de módulo adiante";
+    return '<div style="flex:1;min-width:110px;border:2px solid #ddc99e;border-radius:12px;padding:12px;text-align:center;background:#fff"><div style="font-size:26px;font-weight:900">'+c+'</div><div style="color:#5c4d33">'+notes+'</div><div style="color:#7a6a4a;font-size:14px">mão direita, dedos 1, 3 e 5</div></div>';
+  }).join("");
+  $("menuSheetView").innerHTML='<h3 style="margin:0 0 10px">Partitura de acordes, '+title+'</h3><div style="display:flex;gap:10px;flex-wrap:wrap">'+bars+'</div><p style="color:#5c4d33">Um acorde por compasso, contando 1, 2, 3, 4. Repita a volta quantas vezes quiser, no tom que ficar bom para quem canta.</p>';
+  $("menuSheetView").style.display="block";
+};
+$("menuListen").onclick=async()=>{
+  if(!menuSong)return;
+  const {title,list}=menuSong;
+  if(!list.every(c=>chordMap[c])){$("menuStatus").textContent="A escuta desta música entra junto com os acordes do módulo dela. Por enquanto, veja a partitura acima.";return;}
+  chords=list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));
+  step=0;renderSeq();
+  $("menuStatus").textContent="Tocando "+title+" pelo piano, duas voltas da sequência "+list.join(", ")+".";
+  playSong();
+};
 
 // Ouvir a música tocada, no timbre do Casio pelo MIDI de saída
 let listenTimers=[];
@@ -685,7 +760,6 @@ const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
 const fullBtn=document.getElementById("fullBtn"); if(fullBtn)fullBtn.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});};
 
-}
 </script>
 </body>
 </html>
