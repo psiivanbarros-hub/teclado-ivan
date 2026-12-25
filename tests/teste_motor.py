@@ -56,6 +56,7 @@ with sync_playwright() as p:
     pg = nova()
     confere("som do exemplo igual ao desenho", pg.evaluate('''async()=>{const ouvido=[];playChord=m=>ouvido.push(m.join());runDemo();await zz(10800);return ouvido}'''), ["60,64,67","69,72,76","65,69,72","67,71,74"])
     pg = nova()
+    confere("no exemplo, as teclas do desenho descem e soltam", pg.evaluate('''async()=>{const v=()=>[...document.querySelectorAll(".pressed-right")].map(k=>k.dataset.midi).join();runDemo();await zz(300);const a=v();stopLesson();studentTurn();return [a,v()]}'''), ["60,64,67",""])
     confere("uma só demonstração por vez", pg.evaluate('''async()=>{let n=0;playChord=()=>n++;runDemo();await zz(900);runDemo();await zz(3000);return n}'''), 3)
     confere("tocar durante o exemplo não pontua", pg.evaluate('''()=>{ch([60,64,67]);ch([61]);return [midiHits,midiWrong]}'''), [0, 0])
 

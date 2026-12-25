@@ -299,9 +299,9 @@ const chordKey = c => c.pcs.join("-");
 const shownStep = () => viewHold!==null ? viewHold : step;
 const buildChords = list => list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));
 function clearHold(){ clearTimeout(holdTimer); viewHold=null; }
-function stopLesson(){ lessonId++; teaching=false; listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; stopVoice(); }
+function stopLesson(){ lessonId++; teaching=false; demoStop(); listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; stopVoice(); }
 // Vez do aluno: zera o tempo para não contar a fala e o exemplo do professor como hesitação.
-function studentTurn(delay){ teaching=false; clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=Date.now()+(delay||0); newTurn(); renderSeq(); renderNow(); feedbackForHeld(); }
+function studentTurn(delay){ teaching=false; demoStop(); clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=Date.now()+(delay||0); newTurn(); renderSeq(); renderNow(); feedbackForHeld(); }
 function beginTraining(kind,title,list,extra){
   stopLesson(); training=Object.assign({kind,title,goal:2},extra); chords=list; step=0; mission={hits:0,wrong:0};
   window.missionRounds=0; if(kind==="missao") localStorage.setItem("tecladoIvanMissionRounds","0");
@@ -320,7 +320,11 @@ function countedNotes(){
   const target=chords[step], same=carriedKey===chordKey(target);
   return [...held].filter(n=>!carried.has(n) || (!same && target.pcs.includes(n%12)));
 }
-const visibleNotes = () => viewHold!==null ? [...held] : countedNotes();
+// No exemplo, a mão e as teclas do desenho se movem como se o professor tocasse.
+let demoNotes = [], demoTimer = null;
+function demoPress(notes,ms){ clearTimeout(demoTimer); demoNotes=notes; renderNow(); demoTimer=setTimeout(()=>{ demoNotes=[]; renderNow(); },ms*.86); }
+function demoStop(){ clearTimeout(demoTimer); demoNotes=[]; }
+const visibleNotes = () => teaching ? demoNotes : viewHold!==null ? [...held] : countedNotes();
 // Os tempos gravados até a versão 49 incluíam a fala do professor. A média recomeça uma única vez.
 function migrateProfile(){
   if(profile.tempoVersao===50) return;
@@ -785,7 +789,7 @@ let listenTimers=[];
 async function midiOutput(){try{if(!navigator.requestMIDIAccess)return null;const access=await navigator.requestMIDIAccess();const outs=[...access.outputs.values()].filter(o=>o.state==="connected");return outs[0]||null;}catch(e){return null;}}
 async function playSong(){stopLesson();const id=lessonId;teaching=true;setState("aula");const out=await midiOutput();if(id!==lessonId)return;const beat=beatMs();let t=0;
  const note=(midi,start,dur,vel)=>{listenTimers.push(setTimeout(()=>{if(out){out.send([0x90,midi,vel]);setTimeout(()=>out.send([0x80,midi,0]),dur);}else{playChord([midi]);}},start));};
- for(let round=0;round<2;round++){chords.forEach((c,ci)=>{const start=t+ci*beat*4;listenTimers.push(setTimeout(()=>{step=ci;renderSeq();playMark(ci);$("feedback").textContent="Ouvindo a música: acorde "+c.name+" ("+c.notes+"), no tom do treino. Repare no baixo grave no tempo 1 e no acompanhamento nos tempos seguintes.";},start));
+ for(let round=0;round<2;round++){chords.forEach((c,ci)=>{const start=t+ci*beat*4;listenTimers.push(setTimeout(()=>{step=ci;renderSeq();demoPress(targetMidis(c),beat*4);playMark(ci);$("feedback").textContent="Ouvindo a música: acorde "+c.name+" ("+c.notes+"), no tom do treino. Repare no baixo grave no tempo 1 e no acompanhamento nos tempos seguintes.";},start));
   if(!c.finger)note(48+c.pcs[0],start,beat*3,90);
   [0,1,2,1].forEach((p,bi)=>{targetMidis(c).forEach(midi=>note(midi,start+bi*beat,beat*.9,bi===0?82:64));});
  });t+=chords.length*beat*4;}
@@ -1085,7 +1089,7 @@ function runDemo(done,lesson){
     if(lesson!==lessonId)return;
     if(i>=end){studentTurn();if(done)done();return;}
     const c=chords[i], beats=c.finger?(c.beats||1)+(c.rest||0):4;
-    step=i;renderSeq();renderNow();playMark(i);playChord(targetMidis(c));
+    step=i;renderSeq();demoPress(targetMidis(c),beatMs()*beats);playMark(i);playChord(targetMidis(c));
     $("feedback").textContent="Professor tocando: "+c.name+(c.finger?".":", contando 1, 2, 3, 4.");
     i++;setTimeout(tick,beatMs()*beats);
   };
