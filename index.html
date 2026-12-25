@@ -82,13 +82,14 @@
 nav.abas{position:fixed;left:0;right:0;bottom:0;background:#fbf6ea;border-top:1px solid #ddc99e;display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:50}
 nav.abas button{background:none;border:0;color:#6b5a33;font-weight:800;font-size:14px;padding:8px 10px;border-radius:12px;cursor:pointer}
 nav.abas button.ativa{background:#d9ae55;color:#2f2408}
-body{padding-bottom:84px}</style>
+body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max-width:1020px;padding:24px 28px 48px}body{font-size:18px}button{min-height:48px}nav.abas button{font-size:16px;padding:12px 16px}.keyboard{height:260px}}
+@media(max-width:700px){nav.abas button{font-size:13px;padding:10px 6px}}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 19 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 20 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -236,8 +237,37 @@ body{padding-bottom:84px}</style>
       <div class="item"><span>Missão atual</span><span class="estado">Missão 1</span></div>
       <p class="small">O progresso sincroniza com sua conta e aparece igual no Mac, no iPad e no celular.</p></div>
   </section>
+  <section class="aba" id="aba-professor">
+    <h1>Professor</h1>
+    <p>Converse com o professor Gemini fora do treino. Ele conhece seu módulo, sua missão e seus padrões de erro.</p>
+    <div class="chat-panel">
+      <div class="chat-log" id="profLog"></div>
+      <div class="chips">
+        <button class="chip" data-q="Qual é meu próximo passo no teclado?">Qual é meu próximo passo?</button>
+        <button class="chip" data-q="Como treino a troca entre F e G sem travar?">Treinar troca F e G</button>
+        <button class="chip" data-q="Explique campo harmônico de um jeito simples.">Campo harmônico simples</button>
+      </div>
+      <div class="chat-row">
+        <input id="profInput" type="text" placeholder="Pergunte ao professor">
+        <button id="profSend">Perguntar</button>
+      </div>
+    </div>
+  </section>
+  <section class="aba" id="aba-teoria">
+    <h1>Teoria</h1>
+    <p>Consulta rápida para usar enquanto toca em família.</p>
+    <div class="modulo"><div class="nivel">Os 4 acordes da Missão 1</div><h2>C, Am, F e G</h2>
+      <div class="item"><span><b>C</b> maior</span><span>Dó, Mi, Sol</span></div>
+      <div class="item"><span><b>Am</b> menor</span><span>Lá, Dó, Mi</span></div>
+      <div class="item"><span><b>F</b> maior</span><span>Fá, Lá, Dó</span></div>
+      <div class="item"><span><b>G</b> maior</span><span>Sol, Si, Ré</span></div></div>
+    <div class="modulo"><div class="nivel">Campo harmônico de Dó maior</div><h2>Os acordes que combinam</h2>
+      <p>C, Dm, Em, F, G, Am e Bdim. A volta C, Am, F, G usa os graus 1, 6, 4 e 5, a base de muitas músicas de louvor.</p></div>
+    <div class="modulo"><div class="nivel">Transposição</div><h2>Mudar o tom para quem canta</h2>
+      <p>Se a música ficou alta para a voz, desça todos os acordes na mesma distância. Em breve, esta aba ganha a tabela de transposição completa.</p></div>
+  </section>
 </main>
-<nav class="abas"><button data-aba="treino" class="ativa">Treino</button><button data-aba="modulos">Módulos</button><button data-aba="musicas">Músicas</button><button data-aba="progresso">Progresso</button></nav>
+<nav class="abas"><button data-aba="treino" class="ativa">Treino</button><button data-aba="modulos">Módulos</button><button data-aba="musicas">Músicas</button><button data-aba="professor">Professor</button><button data-aba="teoria">Teoria</button><button data-aba="progresso">Progresso</button></nav>
 <script>
 const chords = [
   {name:"C", label:"Dó maior", notes:"Dó, Mi, Sol", pcs:[0,4,7]},
@@ -438,8 +468,7 @@ async function autoConnect(){
 window.addEventListener("load", autoConnect);
 $("reset").addEventListener("click", ()=>{ step=0; held.clear(); renderSeq(); renderNow(); feedbackForHeld(); });
 function addChat(text, who){
-  const div=document.createElement("div"); div.className="chat-msg "+who; div.textContent=text;
-  $("chatLog").appendChild(div); $("chatLog").scrollTop=$("chatLog").scrollHeight;
+  ["chatLog","profLog"].forEach(id=>{const log=$(id); if(!log) return; const div=document.createElement("div"); div.className="chat-msg "+who; div.textContent=text; log.appendChild(div); log.scrollTop=log.scrollHeight;});
 }
 function chordContext(){
   const c=chords[step];
@@ -584,6 +613,8 @@ document.querySelectorAll("nav.abas button").forEach(b=>{b.onclick=()=>{
   if(b.dataset.aba==="progresso"){const v=Number(localStorage.getItem("tecladoIvanVoltas")||0);document.getElementById("progVoltas").textContent=v;document.getElementById("progPontos").textContent=v*10;}
   window.scrollTo({top:0});
 };});
+const profSend=document.getElementById("profSend");
+if(profSend){profSend.onclick=()=>{const v=document.getElementById("profInput").value;document.getElementById("profInput").value="";askTutor(v);};}
 </script>
 </body>
 </html>
