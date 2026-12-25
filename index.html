@@ -89,7 +89,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 30 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 31 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -104,7 +104,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
     <span><b>Instale o Teclado do Ivan neste computador.</b> Depois ele abre pelo ícone, igual a um programa.</span>
     <button id="installNow">Instalar o app</button>
   </div>
-  <div class="chat-panel" id="loginPanel" style="margin:12px 0">
+  <div class="chat-panel" id="loginPanel" style="display:none">
       <p class="chat-title" style="font-size:20px">Seu progresso e o professor Gemini</p>
       <p class="chat-note" id="loginNote">Entre uma vez para sincronizar seu progresso entre Mac, iPad e celular e liberar o professor Gemini no chat do professor. Na primeira vez, toque em Criar minha conta.</p>
       <div class="chat-row" id="loginRow">
@@ -602,7 +602,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>30){
+    if(v && v.version>31){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -627,7 +627,7 @@ document.querySelectorAll("nav.abas button").forEach(b=>{b.onclick=()=>{
 };});
 const profSend=document.getElementById("profSend");
 if(profSend){profSend.onclick=()=>{const v=document.getElementById("profInput").value;document.getElementById("profInput").value="";askTutor(v);};}
-const busca=document.getElementById("buscaMusica"); if(busca){busca.oninput=()=>{const q=busca.value.toLowerCase();document.querySelectorAll(".musica-item").forEach(el=>{const btn=document.createElement("button");btn.textContent="Treinar";btn.style.cssText="background:#d9ae55;border:0;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer";el.appendChild(btn);const open=()=>{const spans=el.querySelectorAll("span");const title=el.querySelector("b").textContent;const list=spans[1].textContent.split(",").map(s=>s.trim());document.querySelector('[data-aba="treino"]').click();window.scrollTo({top:0});const banner=$("songBanner");banner.style.display="block";if(list.every(c=>chordMap[c])){chords=list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));step=0;renderSeq();$("songTitle").textContent="Treino guiado: "+title;$("songInfo").textContent="Sequência "+list.join(", ")+". A demonstração animada começa agora, com som e teclas acendendo. Depois dela, toque você no Casio.";$("feedback").textContent="Assistindo à demonstração de "+title+". Depois é sua vez no Casio.";setTimeout(runDemo,400);}else{$("songTitle").textContent=title;$("songInfo").textContent="Esta música usa acordes de um módulo mais adiante: "+list.join(", ")+". Ela entra no treino guiado quando você chegar lá. Escolha uma do nível inicial para treinar agora.";}};el.style.cursor="pointer";el.onclick=open;btn.onclick=e=>{e.stopPropagation();open();};});
+const busca=document.getElementById("buscaMusica"); if(busca){busca.oninput=()=>{const q=busca.value.toLowerCase();document.querySelectorAll(".musica-item").forEach(el=>{const btn=document.createElement("button");btn.textContent="Treinar";btn.style.cssText="background:#d9ae55;border:0;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer";el.appendChild(btn);const open=()=>{const spans=el.querySelectorAll("span");const title=el.querySelector("b").textContent;const list=spans[1].textContent.split(",").map(s=>s.trim());document.querySelector('[data-aba="treino"]').click();window.scrollTo({top:0});const banner=$("songBanner");banner.style.display="block";if(list.every(c=>chordMap[c])){chords=list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));step=0;renderSeq();$("songTitle").textContent="Treino guiado: "+title;$("songInfo").textContent="Sequência "+list.join(", ")+". A demonstração animada começa agora, com som e teclas acendendo. Depois dela, toque você no Casio.";$("feedback").textContent="Assistindo à demonstração de "+title+". Depois é sua vez no Casio.";setTimeout(runDemo,400);}else{$("songTitle").textContent=title;$("songInfo").textContent="Esta música usa acordes de um módulo mais adiante: "+list.join(", ")+". Ela entra no treino guiado quando você chegar lá. Escolha uma do nível inicial para treinar agora.";}};el.style.cursor="pointer";el.onclick=open;btn.onclick=e=>{e.stopPropagation();open();};});}
 
 // Ouvir a música tocada, no timbre do Casio pelo MIDI de saída
 let listenTimers=[];
@@ -643,6 +643,7 @@ const listenBtn=document.getElementById("listenBtn"); if(listenBtn) listenBtn.on
 
 const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
+}
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
-  "version": 30,
+  "version": 31,
   "name": "Teclado do Ivan",
-  "notes": "Botao Atualizar confere a versao no servidor e forca a troca."
+  "notes": "Corrige abas, some login com senha e mantem Entrar com Google."
 }
