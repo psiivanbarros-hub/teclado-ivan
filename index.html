@@ -52,7 +52,7 @@
   .hand-panel{display:grid;grid-template-columns:280px 1fr;gap:18px;align-items:center;background:#fbf6ea;border:1px solid #ddc99e;border-radius:16px;padding:16px;margin-top:16px}
   .hand-stage{background:linear-gradient(#f7ecd2,#efe0bd);border-radius:14px;padding:8px;overflow:hidden}
   #virtualHand{width:100%;height:auto;display:block;transition:transform .45s ease}
-  .finger-shape{fill:#d8cfba;stroke:#8a7a5c;stroke-width:5;stroke-linejoin:round}
+  .finger-shape{fill:#f2cf9f;stroke:#8a7a5c;stroke-width:5;stroke-linejoin:round}
   .finger-shape.active{fill:#2fbf71}
   .finger-shape.pressed{fill:#14532d;stroke:#0b3520}
   .finger-shape.wrong{fill:#e05252;stroke:#8c1d1d}
@@ -108,7 +108,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 46 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 47 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -141,7 +141,16 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <span id="missionProgress" style="font-weight:800;color:#2e7d32;white-space:nowrap">Volta 0 de 2</span><button id="missionStart" style="background:#d9ae55;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:15px">Iniciar missão</button>
 </div>
 
-  <p style="margin:4px 0 10px">Casio ligado pelo cabo no hub, no Chrome do Mac.</p>
+  <div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">
+<select id="exerciseSelect" aria-label="Escolher exercício" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:2px solid #bfe3cc;background:#fff;font-size:15px;font-weight:700;color:#2e5c3e">
+<option value="0">Exercício 1, cinco dedos Dó a Sol</option>
+<option value="1">Exercício 2, dedos 2 e 4 soltos</option>
+<option value="2">Exercício 3, escala de Dó maior</option>
+<option value="3">Exercício 4, padrão Hanon suave</option>
+</select>
+<button id="exerciseStart" style="background:#2e7d32;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:15px">Aquecer a mão</button>
+</div>
+<p style="margin:4px 0 10px">Casio ligado pelo cabo no hub, no Chrome do Mac.</p>
   <div class="card" id="songBanner" style="display:none;background:#eef6f0;border:2px solid #2fbf71"><b id="songTitle" style="font-size:22px"></b><p id="songInfo" style="margin:4px 0 0"></p></div>
   <button id="connect">Conectar o teclado</button>
   <button id="reset" class="secondary">Reiniciar a volta</button>
@@ -175,15 +184,17 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
     <div class="keyboard" id="keyboard"></div>
     <div class="hand-panel">
       <div class="hand-stage">
-        <svg id="virtualHand" viewBox="0 0 360 330" role="img" aria-label="Mão direita virtual mostrando os dedos do acorde">
-          <path class="palm" d="M105 315 L105 190 Q105 145 150 140 L245 140 Q285 140 285 190 L285 315 Z"/>
-          <g id="finger1"><path class="finger-shape active" d="M112 205 Q55 190 42 132 Q38 105 62 100 Q88 95 105 132 L128 180 Z"/><text class="finger-num" x="76" y="150">1</text><text class="finger-note" x="76" y="82" id="handNote1">Dó</text></g>
-          <g id="finger2"><path class="finger-shape" d="M128 150 L128 62 Q128 38 150 38 Q172 38 172 62 L172 150 Z"/><text class="finger-num" x="150" y="92">2</text></g>
-          <g id="finger3"><path class="finger-shape active" d="M180 150 L180 42 Q180 16 202 16 Q224 16 224 42 L224 150 Z"/><text class="finger-num" x="202" y="76">3</text><text class="finger-note" x="202" y="12" id="handNote3">Mi</text></g>
-          <g id="finger4"><path class="finger-shape" d="M232 150 L232 58 Q232 34 254 34 Q276 34 276 58 L276 150 Z"/><text class="finger-num" x="254" y="90">4</text></g>
-          <g id="finger5"><path class="finger-shape active" d="M282 168 L282 92 Q282 70 302 70 Q322 70 322 92 L322 190 Z"/><text class="finger-num" x="302" y="124">5</text><text class="finger-note" x="302" y="54" id="handNote5">Sol</text></g>
-          <text x="195" y="282" text-anchor="middle" font-size="24" font-weight="900" fill="#6b5a33">MÃO DIREITA</text>
-        </svg>
+        <svg id="virtualHand" viewBox="-30 -55 420 400" role="img" aria-label="Mão direita mostrando os dedos do acorde">
+<defs><linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dcbd"/><stop offset="1" stop-color="#eec39a"/></linearGradient></defs>
+<path d="M118 330 C112 260 112 205 128 168 C140 140 168 128 205 128 L252 128 C282 128 300 150 302 190 C304 240 302 290 300 330 Z" fill="url(#skin)" stroke="#a67c52" stroke-width="4"/>
+<g id="finger1"><path class="finger-shape active" d="M126 208 C92 198 58 172 48 138 C42 116 56 98 76 100 C98 102 112 128 124 156 C132 174 136 192 136 208 Z"/><ellipse cx="70" cy="118" rx="11" ry="15" fill="#f9e8d8" opacity=".85" transform="rotate(-28 70 118)"/><text class="finger-num" x="82" y="162">1</text><text class="finger-note" x="70" y="78" id="handNote1">Dó</text></g>
+<g id="finger2"><path class="finger-shape" d="M132 150 C130 110 130 76 136 52 C140 34 162 32 167 50 C172 76 172 112 170 150 Z"/><ellipse cx="151" cy="54" rx="10" ry="14" fill="#f9e8d8" opacity=".85"/><text class="finger-num" x="151" y="104">2</text></g>
+<g id="finger3"><path class="finger-shape active" d="M180 148 C178 102 178 62 184 34 C188 14 212 12 217 32 C222 62 222 104 220 148 Z"/><ellipse cx="200" cy="36" rx="10" ry="15" fill="#f9e8d8" opacity=".85"/><text class="finger-num" x="200" y="94">3</text><text class="finger-note" x="200" y="-8" id="handNote3">Mi</text></g>
+<g id="finger4"><path class="finger-shape" d="M230 150 C228 108 228 74 234 50 C238 32 260 31 265 49 C270 76 270 112 268 150 Z"/><ellipse cx="249" cy="53" rx="10" ry="14" fill="#f9e8d8" opacity=".85"/><text class="finger-num" x="249" y="104">4</text></g>
+<g id="finger5"><path class="finger-shape active" d="M276 168 C276 134 278 106 284 88 C289 73 308 73 312 88 C317 112 316 142 312 172 Z"/><ellipse cx="298" cy="92" rx="9" ry="13" fill="#f9e8d8" opacity=".85"/><text class="finger-num" x="297" y="140">5</text><text class="finger-note" x="298" y="52" id="handNote5">Sol</text></g>
+<path d="M140 250 C175 232 235 232 282 252" fill="none" stroke="#d9ab7c" stroke-width="3" opacity=".7"/>
+<text x="210" y="302" text-anchor="middle" font-size="23" font-weight="900" fill="#6b5a33">MÃO DIREITA</text>
+</svg>
       </div>
       <div>
         <p class="hand-title" id="handTitle">Posição da mão para o C</p>
@@ -412,12 +423,12 @@ function renderKeyboard(){
 function renderHand(){
   const chord = chords[step];
   const fingerNames = ["polegar","indicador","dedo médio","anelar","mindinho"];
-  const activeFingers = [1,3,5];
+  const activeFingers = chord.finger?[chord.finger]:[1,3,5];
   const heldPcs = new Set([...held].map(n=>n%12));
   $("handTitle").textContent = "Posição da mão direita para o " + chord.name;
-  $("handNote1").textContent = names[chord.pcs[0]];
-  $("handNote3").textContent = names[chord.pcs[1]];
-  $("handNote5").textContent = names[chord.pcs[2]];
+  $("handNote1").textContent = chord.finger===1?names[chord.pcs[0]]:(chord.finger?"":names[chord.pcs[0]]);
+  $("handNote3").textContent = chord.finger===3?names[chord.pcs[0]]:(chord.finger?"":names[chord.pcs[1]]);
+  $("handNote5").textContent = chord.finger===5?names[chord.pcs[0]]:(chord.finger?"":names[chord.pcs[2]]);
   $("handList").innerHTML = activeFingers.map((finger,i)=>{
     const pc=chord.pcs[i]; const state=heldPcs.has(pc)?"apertado, certo":(held.size?"ainda falta":"preparar");
     return "<li><b>Dedo "+finger+", "+fingerNames[finger-1]+"</b>, na tecla "+names[pc]+", "+state+".</li>";
@@ -466,7 +477,7 @@ function check(){
   if(locked) return;
   const pcs = new Set([...held].map(n=>n%12));
   const target = chords[step].pcs;
-  if(pcs.size===3 && target.every(p=>pcs.has(p))){
+  if(pcs.size===target.length && target.every(p=>pcs.has(p))){
     locked = true; midiHits++; midiStreak++; const cp=chordProfile(chords[step].name); cp.hits++; cp.timeTotal += Date.now()-chordStartedAt; chordStartedAt=Date.now(); saveProfile(); renderMidiStats(); professorInsight();
     const doneName = chords[step].name;
     const banner = $("hitBanner");
@@ -675,7 +686,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>46){
+    if(v && v.version>47){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -982,6 +993,28 @@ function fluencyReport(){
     professorSay("Suas métricas estão boas, Ivan: precisão de "+precision+" por cento. A fluidez está vindo. Pode avançar com confiança.");
   }
 }
+
+
+// Exercícios de fluidez da mão
+const exercises=[
+ {title:"Exercício 1, cinco dedos",say:"Aquecimento, Ivan. Mão direita com um dedo em cada tecla, Dó, Ré, Mi, Fá, Sol. Fale o nome de cada nota em voz alta enquanto toca, uma nota por clique do metrônomo.",notes:[[0,1],[2,2],[4,3],[5,4],[7,5],[5,4],[4,3],[2,2],[0,1]]},
+ {title:"Exercício 2, dedos 2 e 4",say:"Agora os dedos mais travados, o 2 e o 4. Toque Ré e Fá alternando, devagar, com a mão solta e o pulso relaxado.",notes:[[2,2],[5,4],[2,2],[5,4],[2,2],[5,4],[2,2],[5,4]]},
+ {title:"Exercício 3, escala de Dó maior",say:"Escala de Dó maior completa. Subindo, o polegar passa por baixo depois do Mi. Descendo, o dedo 3 cruza por cima. Devagar, sem torcer o pulso.",notes:[[0,1],[2,2],[4,3],[5,1],[7,2],[9,3],[11,4],[0,5],[11,4],[9,3],[7,2],[5,1],[4,3],[2,2],[0,1]]},
+ {title:"Exercício 4, Hanon suave",say:"Padrão Hanon suave, o exercício clássico de fluidez. Dó, Mi, Fá, Sol, Lá, e volta. Poucos minutos, sempre devagar e com som igual em todos os dedos.",notes:[[0,1],[4,2],[5,3],[7,4],[9,5],[7,4],[5,3],[4,2],[0,1]]}
+];
+$("exerciseStart").onclick=()=>{
+  const ex=exercises[Number($("exerciseSelect").value)];
+  chords=ex.notes.map(([pc,f])=>({name:names[pc],label:"Exercício, dedo "+f,notes:names[pc]+", dedo "+f,pcs:[pc],finger:f}));
+  step=0;window.guidedLesson=true;lastHitAt=0;renderSeq();renderNow();
+  const banner=$("songBanner");banner.style.display="block";
+  $("songTitle").textContent=ex.title;
+  $("songInfo").textContent="O professor toca o exemplo, conta a entrada e acompanha você nota por nota. Ligue o metrônomo para sentir o tempo.";
+  professorSay(ex.say);
+  setTimeout(()=>runDemo(()=>{
+    professorSay("Sua vez, Ivan. Uma nota por tempo, falando o nome em voz alta. Eu acompanho pelo MIDI.");
+    step=0;renderSeq();renderNow();
+  }),1600);
+};
 
 const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
