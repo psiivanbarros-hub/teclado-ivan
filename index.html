@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#EBE0C9">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
+  @font-face{font-family:Pauta;src:url(fontes/pauta.woff2) format('woff2');font-display:block}
   @font-face{font-family:Besley;src:url(fontes/besley.woff2);font-weight:400 900;font-display:swap}
   @font-face{font-family:Besley;src:url(fontes/besley-italico.woff2);font-weight:400 900;font-style:italic;font-display:swap}
   @font-face{font-family:Hanken;src:url(fontes/hanken.woff2);font-weight:100 900;font-display:swap}
@@ -77,12 +78,25 @@
   @keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
   /* melodia */
   .melodia{flex-direction:column;gap:calc(14 * var(--u))}
+  body[data-estado=pronto] .melodia{gap:calc(4 * var(--u))}body[data-estado=pronto] .tp{margin-top:calc(3 * var(--u))}
   .frase{display:none}.frase.atual,.frase.depois{display:flex}
   .nota{min-width:min-content;padding-left:calc(14 * var(--u));border-left:2px solid transparent;color:var(--suave)}
   .nota.barra{border-left-color:var(--tinta)}
   .nota b{display:block;padding-right:calc(12 * var(--u));font:500 calc(68 * var(--u))/1.1 Besley,serif;letter-spacing:-.02em;transition:color .2s}
   .nota.agora b{color:var(--tinta);font-weight:850}.nota.ok b{color:var(--verde)}
   .nota.faltou b,.m.faltou .ch{color:var(--vinho);opacity:.55}
+  .segredo small,.segredo .nt{visibility:hidden}
+  .nota .cifra{display:block;font:700 calc(26 * var(--u))/1.2 Besley,serif;color:var(--vinho);height:1.2em}
+  .forca{font-style:italic;color:var(--vinho)}body[data-estado=pronto] .forca{display:none}
+  /* partitura */
+  .partitura .frase{position:relative}.partitura .nota{position:relative;border-left:0;padding-left:calc(10 * var(--u));min-width:calc(46 * var(--u))}
+  .partitura .frase.depois{display:none}.partitura{--pu:var(--u)}.partitura svg{display:block;overflow:visible;height:calc(150 * var(--pu))}.partitura .fig,.partitura .pausa{width:calc(40 * var(--pu))}.partitura .clave svg:last-child{width:calc(90 * var(--pu))}.partitura .linhas{position:absolute;left:0;top:calc(31 * var(--u));width:100%}
+  .partitura text{font-family:Pauta;font-size:56px;fill:var(--suave)}.partitura .fig line{stroke:var(--suave);stroke-width:2.2}
+  .partitura .agora text,.partitura .clave text{fill:var(--tinta)}.partitura .agora line{stroke:var(--tinta)}.partitura .ok text{fill:var(--verde)}.partitura .ok .fig line{stroke:var(--verde)}
+  body[data-estado=pronto] .partitura text{fill:var(--tinta)}body[data-estado=pronto] .partitura .fig line{stroke:var(--tinta)}
+  .partitura .nota.barra::before{content:"";position:absolute;left:0;top:calc(31 * var(--u) + 40 * var(--pu));height:calc(56 * var(--pu));border-left:2px solid var(--tinta)}
+  .partitura .nota b{display:none}.partitura .nota:not(.ok) small{visibility:hidden}.partitura .pausa{position:absolute;top:calc(31 * var(--u))}
+  body.sem-guia #mao{opacity:0}
   .nota small{display:block;font-size:clamp(14px,calc(18 * var(--u)),24px);font-weight:500;color:var(--medio)}
   .tp{display:flex;gap:calc(26 * var(--u));margin:calc(10 * var(--u)) 0 0 calc(8 * var(--u))}
   .tp i.meio{height:calc(18 * var(--u));align-self:flex-end}
@@ -150,7 +164,7 @@
   .linha-ajuste{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:52px;border-top:1px solid #E6D9BD}.linha-ajuste button{color:var(--vinho)}
   dialog .fecha{margin-top:22px}
   @media (max-height:860px){body[data-estado=pronto] .frase.depois{display:none}}
-  @media (max-height:740px){#maos{margin-top:2px}#maos button{min-height:30px}body[data-estado=pronto] .melodia .tp{display:none}.topo{padding-top:8px}.instrumento{height:min(42vh,calc(63px + 345px*var(--k)))}.folha{padding-top:0}.principal{height:42px}}
+  @media (max-height:740px){.partitura{--pu:calc(.74 * var(--u))}#maos{margin-top:2px}#maos button{min-height:30px}body[data-estado=pronto] .melodia .tp{display:none}.topo{padding-top:8px}.instrumento{height:min(42vh,calc(63px + 345px*var(--k)))}.folha{padding-top:0}.principal{height:42px}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -198,7 +212,7 @@
     <div class="linha-ajuste"><span>Rever só o exemplo</span><button id="demoBtn">Ver exemplo</button></div>
     <div class="linha-ajuste"><span>Recomeçar a volta</span><button id="reset">Recomeçar</button></div>
     <div class="linha-ajuste"><span>Tela</span><button id="fullBtn">Tela cheia</button></div>
-    <div class="linha-ajuste"><span>Teclado do Ivan, versão 54</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
+    <div class="linha-ajuste"><span>Teclado do Ivan, versão 55</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
     <div id="updateStatus" style="display:none"></div>
     <div id="installBar" class="linha-ajuste" style="display:none"><span>Abrir pelo ícone, como um programa</span><button id="installNow">Instalar no Mac</button></div>
     <span id="beatDots" hidden><span></span><span></span><span></span><span></span></span>
@@ -208,13 +222,13 @@
 <h1>Caminho</h1>
 <p>Caminho completo, do primeiro acorde a tocar com liberdade em família. Comece pelas músicas mais simples. Todas as lições ficam abertas, para você ir e voltar quando quiser.</p>
 <div class="modulo" id="passos"><h2>Primeiras músicas, da mais simples para a mais completa</h2></div>
-<div class="modulo"><div class="nivel">Inicial, fundamentos do louvor</div><h2>12 missões</h2><div class="item"><span><b>Missão 1, os 4 acordes</b><br><small>C, Am, F e G com dedos 1, 3 e 5, contando 1, 2, 3, 4. Teoria: acorde maior e menor.</small></span><span>Você está aqui</span></div><div class="item"><span><b>Missão 2, mapa do teclado</b><br><small>Achar todos os Dós, grupos de 2 e 3 teclas pretas, posição das duas mãos. Teoria: nome das notas.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 3, mão esquerda</b><br><small>Nota grave de cada acorde com o dedo 5, junto com a mão direita. Teoria: fundamental do acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 4, ritmo sem parar</b><br><small>Trocar de acorde no tempo 1, sem parar a contagem. Teoria: compasso e tempo forte.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 5, dois acordes</b><br><small>Deus Me Ama com G, C, F e G. Teoria: graus 1 e 4.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 6, primeira volta completa</b><br><small>Poderoso Deus com C, Am, F e G. Teoria: graus 6, 4, 1 e 5.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 7, acordes novos</b><br><small>Dm e Em, só teclas brancas. Teoria: campo harmônico de Dó maior completo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 8, tom de Sol</b><br><small>G, C, D e Em, primeira tecla preta, o Fá sustenido. Teoria: campo harmônico de Sol maior.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 9, acompanhamento simples</b><br><small>Acorde no tempo 1 e repetição leve no tempo 3. Teoria: dinâmica e respiração da música.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 10, melodia com acordes</b><br><small>Noite Feliz e Porque Ele Vive, melodia na mão direita. Teoria: melodia e harmonia juntas.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 11, leitura de cifra</b><br><small>Ler cifra e tocar sem desenho de apoio. Teoria: símbolos de acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 12, tocar em família</b><br><small>Três músicas seguidas acompanhando quem canta. Teoria: escolher o tom para a voz.</small></span><span>Bloqueada</span></div></div><div class="modulo"><div class="nivel">Intermediário, tocar em família</div><h2>10 missões</h2><div class="item"><span><b>Inversões</b><br><small>C/E, F/A e G/B para trocar sem saltar a mão. Teoria: baixo do acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Acordes de adoração</b><br><small>C7M, Am7, F7M e Gsus. Teoria: sétimas e suspensos.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Dedilhado simples</b><br><small>Padrões de acompanhamento com a mão direita. Teoria: arpejo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Campo harmônico</b><br><small>Graus 1, 4, 5 e 6 em Dó, Sol, Ré e Lá. Teoria: progressões de louvor.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Transposição</b><br><small>Mudar a música de tom para a voz de quem canta. Teoria: distância entre tons.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Ritmos de louvor</b><br><small>Balada, pop e adoração lenta no acompanhamento. Teoria: subdivisão do tempo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Baixo andando</b><br><small>Mão esquerda com fundamental e quinta. Teoria: intervalos.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Leitura e ouvido</b><br><small>Tirar a volta de acordes de ouvido. Teoria: função de cada grau.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Repertório intermediário</b><br><small>Oceanos, Lugar Secreto e Bondade de Deus com dedilhado. Teoria: estrutura da música.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Acompanhar sem cifra</b><br><small>Tocar a volta de memória e variar a dinâmica. Teoria: forma e repetição.</small></span><span>Bloqueada</span></div></div><div class="modulo"><div class="nivel">Avançado, tocar com liberdade</div><h2>8 missões</h2><div class="item"><span><b>Harmonia estendida</b><br><small>Acordes com nona e décima primeira. Teoria: extensões.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Passagens e baixos</b><br><small>Baixos invertidos e acordes de passagem. Teoria: condução de vozes.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Empréstimo modal</b><br><small>Acordes de fora do campo com intenção. Teoria: modos.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Improviso</b><br><small>Preenchimentos entre frases do canto. Teoria: escala do acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Arranjo próprio</b><br><small>Introdução, dinâmica e final para tocar em casa. Teoria: arranjo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Leitura avançada</b><br><small>Partitura e cifra ao mesmo tempo. Teoria: leitura rítmica.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Tirar de ouvido</b><br><small>Música nova completa, tom, acordes e melodia. Teoria: análise harmônica.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Repertório avançado</b><br><small>Davi Sacer e Get Worship com harmonia completa. Teoria: harmonia funcional.</small></span><span>Bloqueada</span></div></div></section>
+<div class="modulo"><div class="nivel">Inicial, fundamentos do louvor</div><h2>12 missões</h2><div class="item"><span><b>Missão 1, os 4 acordes</b><br><small>C, Am, F e G com dedos 1, 3 e 5, contando 1, 2, 3, 4. Teoria: acorde maior e menor.</small></span><span>Você está aqui</span></div><div class="item"><span><b>Missão 2, mapa do teclado</b><br><small>Achar Dó, Fá e Sol em três alturas, pelos grupos de 2 e 3 teclas pretas. Teoria: nome das notas.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 3, mão esquerda</b><br><small>Nota grave de cada acorde com o dedo 5, junto com a mão direita. Teoria: fundamental do acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 4, ritmo sem parar</b><br><small>Trocar de acorde no tempo 1, sem parar a contagem. Teoria: compasso e tempo forte.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 5, primeira música inteira</b><br><small>Deus Me Ama, de Thalles Roberto, com G, C e F. Teoria: graus 1 e 4.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 6, primeira volta completa</b><br><small>Poderoso Deus com C, Am, F e G. Teoria: graus 1, 6, 4 e 5.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 7, acordes novos</b><br><small>Dm e Em junto com os outros quatro, só teclas brancas. Teoria: campo harmônico de Dó maior.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 8, tom de Sol</b><br><small>G, C, D e Em, primeira tecla preta, o Fá sustenido. Teoria: campo harmônico de Sol maior.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 9, acompanhamento simples</b><br><small>Acorde forte no tempo 1 e repetição leve no tempo 3. Teoria: dinâmica e respiração da música.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 10, melodia com baixo</b><br><small>Quando os Santos, com a melodia na direita e a nota grave na esquerda. Teoria: melodia e harmonia juntas.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 11, leitura de cifra</b><br><small>Ler cifra e tocar sem desenho de apoio. Teoria: símbolos de acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Missão 12, tocar em família</b><br><small>Três músicas seguidas, sem parar entre elas. Teoria: escolher o tom para a voz.</small></span><span>Bloqueada</span></div></div><div class="modulo"><div class="nivel">Intermediário, tocar em família</div><h2>10 missões</h2><div class="item"><span><b>Inversões</b><br><small>C, Am, F e G com a mão quase parada. Teoria: posição do acorde.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Acordes de adoração</b><br><small>C7M, Am7, F7M e Gsus resolvendo no G. Teoria: sétimas e suspensos.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Dedilhado simples</b><br><small>Uma nota do acorde por tempo na direita, com a nota grave na esquerda. Teoria: arpejo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Campo harmônico</b><br><small>Graus 1, 4 e 5 em Dó, Sol, Ré e Lá. Teoria: progressões de louvor.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Transposição</b><br><small>A mesma volta em Dó, em Sol e em Ré. Teoria: distância entre tons.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Ritmos de louvor</b><br><small>O mesmo acompanhamento com um, dois e quatro toques por compasso. Teoria: subdivisão do tempo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Baixo com fundamental e quinta</b><br><small>A esquerda alterna duas notas enquanto a direita segura o acorde. Teoria: intervalos.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Acordes de ouvido</b><br><small>O professor toca e você descobre se é C, F, G ou Am. Teoria: função de cada grau.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Repertório intermediário</b><br><small>Oceanos, Lugar Secreto e Bondade de Deus com dedilhado. Teoria: estrutura da música.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Acompanhar sem cifra</b><br><small>A primeira volta com a cifra, as outras de memória. Teoria: forma e repetição.</small></span><span>Bloqueada</span></div></div><div class="modulo"><div class="nivel">Avançado, tocar com liberdade</div><h2>8 missões</h2><div class="item"><span><b>Acordes com nona</b><br><small>C9, Am7, F9 e Gsus com a nota grave na esquerda. Teoria: extensões.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Baixo que desce</b><br><small>A esquerda desce do Dó até o Ré, uma nota por acorde. Teoria: baixos invertidos.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Empréstimo modal</b><br><small>Fm e Bb dentro do tom de Dó, com um dedo mudando por vez. Teoria: acordes de fora do campo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Improviso</b><br><small>O professor deixa espaços, e você preenche com cinco notas que combinam. Teoria: escala pentatônica.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Arranjo completo</b><br><small>Introdução, estrofe leve, refrão forte e final na mesma música. Teoria: arranjo.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Leitura de partitura</b><br><small>Melodia na pauta e cifra em cima, sem o nome das notas. Teoria: leitura rítmica.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Melodias de ouvido</b><br><small>O professor toca um pedaço e você repete. Teoria: memória musical.</small></span><span>Bloqueada</span></div><div class="item"><span><b>Repertório avançado</b><br><small>Três voltas de adoração com sétimas, nonas e as duas mãos, sem parar. Teoria: harmonia funcional.</small></span><span>Bloqueada</span></div></div></section>
 <section class="aba" id="aba-musicas">
 <h1>Músicas</h1>
 <p>Repertório extenso de louvor para tocar em família, em versões simplificadas para estudo. Toque em uma música de acordes básicos para abrir o treino guiado dela, ver a demonstração animada e depois seguir com o MIDI ouvindo, e o tom pode ser ajustado para a voz de quem canta.</p>
 <div class="indice"><div class="niveis"><div id="niveis"></div><input id="buscaMusica" type="search" aria-label="Buscar música ou artista" placeholder="Buscar"></div>
 <div class="modulo ativa" id="primeiras"></div>
-<div class="modulo"><div class="nivel">Inicial, 2 a 4 acordes</div><h2>20 músicas</h2><div class="item musica-item"><span><b>Deus Me Ama</b><br><small>Mariana Valadão</small></span><span>G, C, F, G</span></div><div class="item musica-item"><span><b>Glória e Louvor</b><br><small>Gabriela Rocha</small></span><span>D, A, Bm, G</span></div><div class="item musica-item"><span><b>Santo Espírito</b><br><small>Gabriela Rocha</small></span><span>C, F, Dm</span></div><div class="item musica-item"><span><b>Poderoso Deus</b><br><small>Antônio Cirilo</small></span><span>C, Am, F, G</span></div><div class="item musica-item"><span><b>Quão Grande É o Meu Deus</b><br><small>Soraya Moraes</small></span><span>C, G, Am, F, G</span></div><div class="item musica-item"><span><b>Faz Chover</b><br><small>Fernandinho</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Para Que Entre o Rei</b><br><small>Morada</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Lindo És</b><br><small>Livres</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Porque Ele Vive</b><br><small>Harpa Cristã</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>Consagração</b><br><small>Aline Barros</small></span><span>C, G, Bb, F, Fm, G</span></div><div class="item musica-item"><span><b>Noite Feliz</b><br><small>Tradicional</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>A Alegria Está no Coração</b><br><small>Tradicional</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>Solta o Cabo da Nau</b><br><small>Tradicional</small></span><span>C, F, Am, Dm, G</span></div><div class="item musica-item"><span><b>Espírito, Enche a Minha Vida</b><br><small>Vencedores por Cristo</small></span><span>C, Am, F, G</span></div><div class="item musica-item"><span><b>Sua Presença É Real</b><br><small>Antônio Cirilo</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>Pela Manhã</b><br><small>Alessandro Vilas Boas</small></span><span>F, C, G</span></div><div class="item musica-item"><span><b>Só Tu És Santo</b><br><small>Morada</small></span><span>C, F, Am, G</span></div><div class="item musica-item"><span><b>Em Teus Braços</b><br><small>Laura Souguellis</small></span><span>C, F, Am, G</span></div><div class="item musica-item"><span><b>Me Derramar</b><br><small>Diante do Trono</small></span><span>C, G, Am, E, F</span></div><div class="item musica-item"><span><b>Grande É o Senhor</b><br><small>Adhemar de Campos</small></span><span>C, F, G, Am</span></div></div><div class="modulo"><div class="nivel">Intermediário, inversões e dedilhado</div><h2>20 músicas</h2><div class="item musica-item"><span><b>Águas Purificadoras</b><br><small>Diante do Trono</small></span><span>C, Dm, F, G</span></div><div class="item musica-item"><span><b>Quero Conhecer Jesus</b><br><small>Cia. Salt</small></span><span>C, D, Em, Bm</span></div><div class="item musica-item"><span><b>Oceanos</b><br><small>Ana Nóbrega</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Lugar Secreto</b><br><small>Gabriela Rocha</small></span><span>F, Am, G</span></div><div class="item musica-item"><span><b>Ousado Amor</b><br><small>Isaías Saad</small></span><span>Am, G, F, C</span></div><div class="item musica-item"><span><b>Bondade de Deus</b><br><small>Isaías Saad</small></span><span>C, F, G, Am</span></div><div class="item musica-item"><span><b>A Casa É Sua</b><br><small>Casa Worship</small></span><span>F, G, Am, Em</span></div><div class="item musica-item"><span><b>Oh, Quão Lindo Esse Nome É</b><br><small>Ana Nóbrega</small></span><span>C, F, Am, G</span></div><div class="item musica-item"><span><b>Me Atraiu</b><br><small>Gabriela Rocha</small></span><span>C, D, Bm, C</span></div><div class="item musica-item"><span><b>Pode Morar Aqui</b><br><small>Theo Rubia</small></span><span>F, G, Am, Em</span></div><div class="item musica-item"><span><b>Yeshua</b><br><small>Fernandinho</small></span><span>Am, Em, F, G</span></div><div class="item musica-item"><span><b>Uma Nova História</b><br><small>Fernandinho</small></span><span>A, D, E</span></div><div class="item musica-item"><span><b>Ainda Que a Figueira</b><br><small>Fernandinho</small></span><span>A, E, Bm, D</span></div><div class="item musica-item"><span><b>Nada Além do Sangue</b><br><small>Fernandinho</small></span><span>C, Am, G, F</span></div><div class="item musica-item"><span><b>Quem Dizes Que Eu Sou</b><br><small>Hillsong em português</small></span><span>C, Am, G, F</span></div><div class="item musica-item"><span><b>Um Novo Dia</b><br><small>Get Worship</small></span><span>C, Am, F, G</span></div><div class="item musica-item"><span><b>Uma Carta Viva</b><br><small>Get Worship</small></span><span>C, Dm, Am, G</span></div><div class="item musica-item"><span><b>Que Amor É Esse</b><br><small>Luma Elpidio</small></span><span>G, C</span></div><div class="item musica-item"><span><b>Minhas Guerras</b><br><small>Gabriel Guedes</small></span><span>C, F, G, Am</span></div><div class="item musica-item"><span><b>Teu Amor Não Falha</b><br><small>Nívea Soares</small></span><span>C, G, Am, F</span></div></div><div class="modulo"><div class="nivel">Avançado, harmonia completa e arranjo</div><h2>10 músicas</h2><div class="item musica-item"><span><b>Confio em Ti</b><br><small>Davi Sacer</small></span><span>Am7, F7M, C7M, Em7</span></div><div class="item musica-item"><span><b>Louvado Seja</b><br><small>Davi Sacer</small></span><span>G, D, Dm, C</span></div><div class="item musica-item"><span><b>Oração com Fé</b><br><small>Davi Sacer</small></span><span>Am, Em, F, C</span></div><div class="item musica-item"><span><b>Todavia Me Alegrarei</b><br><small>Leandro Soares</small></span><span>F7M, Dm7, Am7, G/B</span></div><div class="item musica-item"><span><b>Senhor e Rei</b><br><small>Davi Sacer</small></span><span>A9, D9, E</span></div><div class="item musica-item"><span><b>O Que Sua Glória Fez Comigo</b><br><small>Fernanda Brum</small></span><span>F7M, Gsus, Em7, Am7</span></div><div class="item musica-item"><span><b>Vem Me Buscar</b><br><small>Jefferson e Suellen</small></span><span>Am7, G, F7M, Dm7</span></div><div class="item musica-item"><span><b>Santo Espírito, Vem</b><br><small>Referência de adoração</small></span><span>C7M, Em7, Am7, F7M</span></div><div class="item musica-item"><span><b>Eu Navegarei</b><br><small>Gabriela Rocha</small></span><span>Am7, G, F7M, Dm7, E7</span></div><div class="item musica-item"><span><b>Agnus Dei</b><br><small>Michael W. Smith</small></span><span>C, F/C, G/C, F/C</span></div></div></div>
+<div class="modulo"><div class="nivel">Inicial, 2 a 4 acordes</div><h2>20 músicas</h2><div class="item musica-item"><span><b>Deus Me Ama</b><br><small>Mariana Valadão</small></span><span>G, C, F, G</span></div><div class="item musica-item"><span><b>Glória e Louvor</b><br><small>Gabriela Rocha</small></span><span>D, A, Bm, G</span></div><div class="item musica-item"><span><b>Santo Espírito</b><br><small>Gabriela Rocha</small></span><span>C, F, Dm</span></div><div class="item musica-item"><span><b>Poderoso Deus</b><br><small>Antônio Cirilo</small></span><span>C, Am, F, G</span></div><div class="item musica-item"><span><b>Quão Grande É o Meu Deus</b><br><small>Soraya Moraes</small></span><span>C, G, Am, F, G</span></div><div class="item musica-item"><span><b>Faz Chover</b><br><small>Fernandinho</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Para Que Entre o Rei</b><br><small>Morada</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Lindo És</b><br><small>Livres</small></span><span>Am, F, C, G</span></div><div class="item musica-item"><span><b>Porque Ele Vive</b><br><small>Harpa Cristã</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>Consagração</b><br><small>Aline Barros</small></span><span>C, G, Bb, F, Fm, G</span></div><div class="item musica-item"><span><b>Noite Feliz</b><br><small>Tradicional</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>A Alegria Está no Coração</b><br><small>Tradicional</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>Solta o Cabo da Nau</b><br><small>Tradicional</small></span><span>C, F, Am, Dm, G</span></div><div class="item musica-item"><span><b>Espírito, Enche a Minha Vida</b><br><small>Vencedores por Cristo</small></span><span>C, Am, F, G</span></div><div class="item musica-item"><span><b>Sua Presença É Real</b><br><small>Antônio Cirilo</small></span><span>C, F, G</span></div><div class="item musica-item"><span><b>Pela Manhã</b><br><small>Alessandro Vilas Boas</small></span><span>F, C, G</span></div><div class="item musica-item"><span><b>Só Tu És Santo</b><br><small>Morada</small></span><span>C, F, Am, G</span></div><div class="item musica-item"><span><b>Em Teus Braços</b><br><small>Laura Souguellis</small></span><span>C, F, Am, G</span></div><div class="item musica-item"><span><b>Me Derramar</b><br><small>Diante do Trono</small></span><span>C, G, Am, E, F</span></div><div class="item musica-item"><span><b>Grande É o Senhor</b><br><small>Adhemar de Campos</small></span><span>C, F, G, Am</span></div></div><div class="modulo"><div class="nivel">Intermediário, inversões e dedilhado</div><h2>20 músicas</h2><div class="item musica-item"><span><b>Águas Purificadoras</b><br><small>Diante do Trono</small></span><span>C, Dm, F, G</span></div><div class="item musica-item"><span><b>Quero Conhecer Jesus</b><br><small>Cia. Salt</small></span><span>C, D, Em, Bm</span></div><div class="item musica-item"><span><b>Oceanos</b><br><small>Ana Nóbrega</small></span><span>Am, C, G, F</span></div><div class="item musica-item"><span><b>Lugar Secreto</b><br><small>Gabriela Rocha</small></span><span>F, Am, G</span></div><div class="item musica-item"><span><b>Ousado Amor</b><br><small>Isaías Saad</small></span><span>Am, G, F, C</span></div><div class="item musica-item"><span><b>Bondade de Deus</b><br><small>Isaías Saad</small></span><span>C, F, G, Am</span></div><div class="item musica-item"><span><b>A Casa É Sua</b><br><small>Casa Worship</small></span><span>F, G, Am, Em</span></div><div class="item musica-item"><span><b>Oh, Quão Lindo Esse Nome É</b><br><small>Ana Nóbrega</small></span><span>C, F, Am, G</span></div><div class="item musica-item"><span><b>Me Atraiu</b><br><small>Gabriela Rocha</small></span><span>C, D, Bm, C</span></div><div class="item musica-item"><span><b>Pode Morar Aqui</b><br><small>Theo Rubia</small></span><span>F, G, Am, Em</span></div><div class="item musica-item"><span><b>Yeshua</b><br><small>Fernandinho</small></span><span>Am, Em, F, G</span></div><div class="item musica-item"><span><b>Uma Nova História</b><br><small>Fernandinho</small></span><span>A, D, E</span></div><div class="item musica-item"><span><b>Ainda Que a Figueira</b><br><small>Fernandinho</small></span><span>A, E, Bm, D</span></div><div class="item musica-item"><span><b>Nada Além do Sangue</b><br><small>Fernandinho</small></span><span>C, Am, G, F</span></div><div class="item musica-item"><span><b>Quem Dizes Que Eu Sou</b><br><small>Hillsong em português</small></span><span>C, Am, G, F</span></div><div class="item musica-item"><span><b>Um Novo Dia</b><br><small>Get Worship</small></span><span>C, Am, F, G</span></div><div class="item musica-item"><span><b>Uma Carta Viva</b><br><small>Get Worship</small></span><span>C, Dm, Am, G</span></div><div class="item musica-item"><span><b>Que Amor É Esse</b><br><small>Luma Elpidio</small></span><span>G, C</span></div><div class="item musica-item"><span><b>Minhas Guerras</b><br><small>Gabriel Guedes</small></span><span>C, F, G, Am</span></div><div class="item musica-item"><span><b>Teu Amor Não Falha</b><br><small>Nívea Soares</small></span><span>C, G, Am, F</span></div></div><div class="modulo"><div class="nivel">Avançado, harmonia completa e arranjo</div><h2>10 músicas</h2><div class="item musica-item"><span><b>Confio em Ti</b><br><small>Davi Sacer</small></span><span>Am7, F7M, C7M, Em7</span></div><div class="item musica-item"><span><b>Louvado Seja</b><br><small>Davi Sacer</small></span><span>G, D, Dm, C</span></div><div class="item musica-item"><span><b>Oração com Fé</b><br><small>Davi Sacer</small></span><span>Am, Em, F, C</span></div><div class="item musica-item"><span><b>Todavia Me Alegrarei</b><br><small>Leandro Soares</small></span><span>F7M, Dm7, Am7, G/B</span></div><div class="item musica-item"><span><b>Senhor e Rei</b><br><small>Davi Sacer</small></span><span>A9, D9, E</span></div><div class="item musica-item"><span><b>O Que Sua Glória Fez Comigo</b><br><small>Fernanda Brum</small></span><span>F7M, Gsus, Em7, Am7</span></div><div class="item musica-item"><span><b>Vem Me Buscar</b><br><small>Jefferson e Suellen</small></span><span>Am7, G, F7M, Dm7</span></div><div class="item musica-item"><span><b>Santo Espírito, Vem</b><br><small>Referência de adoração</small></span><span>C7M, Em7, Am7, F7M</span></div><div class="item musica-item"><span><b>Eu Navegarei</b><br><small>Gabriela Rocha</small></span><span>Am7, G, F7M, Dm7, E7</span></div><div class="item musica-item"><span><b>Agnus Dei</b><br><small>Michael W. Smith</small></span><span>C, F/C, G/C, F/C</span></div></div></div>
 <div id="songMenu" aria-live="polite"><h1 id="menuTitle"></h1><p id="menuArtist"></p><div id="menuChords"></div>
 <div class="par"><button id="menuTrain" class="principal">Tocar com o professor</button><button id="menuListen" class="elo">Ouvir antes</button></div><p id="menuStatus" style="color:var(--medio)"></p></div>
 </section>
@@ -303,7 +317,8 @@ profile.chords = profile.chords || {}; profile.wrongNotes = profile.wrongNotes |
 let chordStartedAt = Date.now(), lastChordName = null;
 // Estado do treino. O alvo avança na hora do acerto; viewHold só segura o desenho por 1 segundo.
 // Erros por posição da lição, para achar a frase ou a troca que pede atenção.
-function newMission(){ return {hits:0,wrong:0,erros:{}}; }
+function newMission(){ return {hits:0,wrong:0,erros:{},forte:[],leve:[]}; }
+let stepWrong=0, earTimer=null; const lastVel={};
 function stumble(i){ mission.erros[i]=(mission.erros[i]||0)+1; }
 let offer=null, flow=null, flowOn=localStorage.getItem("tecladoIvanSemParar")==="on";
 let training = {kind:"missao", title:"Missão 1, os 4 acordes", goal:2, mao:"D"};
@@ -316,21 +331,27 @@ const chordKey = c => c.pcs.join("-");
 // Mãos: D direita, E esquerda, J as duas juntas. Cada tecla vira um código: a nota (0 a 11),
 // mais 100 quando é da mão esquerda no treino das duas, mais 200 quando está na região da outra mão.
 const LADO={D:"direita",E:"esquerda"};
+// Nas missões com posição marcada (exato), o código é a própria tecla, mais 300.
 function code(n){
   const pc=n%12;
+  if(training.exato) return n+300;
   if(training.mao==="J") return n<60?pc+100:pc;
-  if(training.mao==="E" && n>(chords[0].finger?59:66)) return pc+200;
+  if(training.mao==="E" && n>(chords[0].finger?59:Math.max(66,...chords.flatMap(targetMidis)))) return pc+200;
   return pc;
 }
-const noteOf = c => names[c%100];
-const handsOf = c => c.hands || [{lado:"D",midis:targetMidis(c),dedos:c.finger?[c.finger]:[1,3,5],base:c.thumb!=null?60:null}];
+const noteOf = c => names[c>=300?(c-300)%12:c%100];
+const otherHeight = (c,t) => c>=300 ? t.pcs.some(p=>(p-c)%12===0) : c>=200 && t.pcs.includes(c%100);
+const rightFingers = c => c.finger?[c.finger]:c.dedos||[1,3,5];
+const allHands = c => c.hands || [{lado:"D",midis:targetMidis(c),dedos:rightFingers(c),base:c.thumb!=null?60:null}];
+// Mão que só segura o que já tocou aparece no desenho, mas não é cobrada de novo.
+const handsOf = c => allHands(c).filter(h=>!h.segue);
 // Dedilhado da esquerda: a posição espelhada, com o 5 no Dó grave e o 1 no Sol. Nos acordes, 5, 3 e 1.
 function withHand(list,mao){
   if(mao==="D") return list;
   return list.map(c=>{
-    const mel=!!c.finger, right={lado:"D",midis:targetMidis(c),dedos:mel?[c.finger]:[1,3,5],base:mel?60:null}, low=right.midis.map(m=>m-12);
-    const left=mel?{lado:"E",midis:low,dedos:[6-c.finger],base:55}:mao==="E"?{lado:"E",midis:low,dedos:[5,3,1],base:null}:{lado:"E",midis:[low[0]],dedos:[5],base:null};
-    const hands=mao==="E"?[left]:[left,right], nota=names[c.pcs[0]];
+    const mel=!!c.finger, right={lado:"D",midis:targetMidis(c),dedos:rightFingers(c),base:mel?60:null}, low=right.midis.map(m=>m-12), grave=c.baixo!=null?48+c.baixo:low[0];
+    const left=mel?{lado:"E",midis:low,dedos:[6-c.finger],base:55}:mao==="E"?{lado:"E",midis:low,dedos:right.dedos.length===4?[5,3,2,1]:right.dedos[1]===4?[5,2,1]:[5,3,1],base:null}:{lado:"E",midis:[grave],dedos:[5],base:null};
+    const hands=mao==="E"?[left]:[left,right], nota=names[mel?c.pcs[0]:hands[0].midis[0]%12];
     return Object.assign({},c,{hands,midis:hands.flatMap(h=>h.midis),fingers:hands.flatMap(h=>h.dedos),
       pcs:mao==="E"?left.midis.map(m=>m%12):[...left.midis.map(m=>m%12+100),...right.midis.map(m=>m%12)],
       finger:mel?hands[0].dedos[0]:undefined,
@@ -340,23 +361,26 @@ function withHand(list,mao){
 }
 // Onde e com que dedo fica cada nota pedida.
 function placeOf(c,i){ let k=i; for(const h of handsOf(c)){ if(k<h.dedos.length) return {lado:h.lado,dedo:h.dedos[k]}; k-=h.dedos.length; } return {lado:"D",dedo:1}; }
-const where = (c,i) => { const p=placeOf(c,i); return " com o dedo "+p.dedo+(training.mao==="D"?"":" da mão "+LADO[p.lado]); };
+const where = (c,i) => { const p=placeOf(c,i); return " com o dedo "+p.dedo+(training.mao==="D"&&handsOf(c).length<2&&p.lado==="D"?"":" da mão "+LADO[p.lado]); };
 const shownStep = () => viewHold!==null ? viewHold : step;
-const buildChords = list => list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));
+const buildChords = list => list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c],baixo:BAIXO[c],dedos:c==="Gsus"?[1,4,5]:chordMap[c].length===4?[1,2,3,5]:null}));
+const BAIXO={"G/B":11,"F/C":0,"G/C":0};
+const NOMES={C7M:"Dó com sétima maior",F7M:"Fá com sétima maior",Am7:"Lá menor com sétima",Em7:"Mi menor com sétima",Dm7:"Ré menor com sétima",E7:"Mi com sétima",Gsus:"Sol com quarta",C9:"Dó com nona",F9:"Fá com nona",A9:"Lá com nona",D9:"Ré com nona","G/B":"Sol com baixo em Si","C/G":"Dó com baixo em Sol","C/E":"Dó com baixo em Mi","F/C":"Fá com baixo em Dó","G/C":"Sol com baixo em Dó"};
+const chordWord = n => FALAS._acordes[n]||NOMES[n]||n;
 function clearHold(){ clearTimeout(holdTimer); viewHold=null; cancelPress(); }
 // Tempo da nota: a tecla certa precisa ficar apertada enquanto os traços se enchem.
 let press = null, missed = null, tapped = false, lastPressAt = 0;
 let keepTime = localStorage.getItem("tecladoIvanSegurar")!=="off";
-const beatsOf = c => c.finger ? (c.beats||1) : 4;
+const beatsOf = c => c.beats||(c.finger?1:4);
 // Folga para levantar a mão: o acorde vale no tempo 3, a nota longa um pouco antes do fim.
-const beatsNeeded = c => { const d=beatsOf(c); return !c.finger ? 3 : d<1 ? d*.35 : d===1 ? .6 : d-.4; };
+const beatsNeeded = c => { const d=beatsOf(c); return d===4&&!c.finger ? 3 : d<1 ? d*.35 : d===1 ? .6 : d-.4; };
 const beatsText = d => d===.5 ? "meio tempo" : d===1.5 ? "1 tempo e meio" : d===1 ? "1 tempo" : d+" tempos";
-const spoken = c => c.finger ? c.name : "o "+(FALAS._acordes[c.name]||c.name);
+const spoken = c => c.finger ? c.name : "o "+chordWord(c.name);
 function cancelPress(){ if(press){ clearTimeout(press.timer); press=null; } tapped=false; }
 function startPress(){
   const c=chords[step]; tapped=false; freshNote=false; missed=null; playMark(step);
   press={at:Date.now(),early:new Set()};
-  if(!keepTime) return finishPress();
+  if(!keepTime||training.toqueLivre) return finishPress();
   press.timer=setTimeout(finishPress,beatsNeeded(c)*beatMs()); renderNow();
 }
 function releasedEarly(){ turn.early++; stumble(step); midiStreak=0; renderMidiStats(); const c=chords[step], d=beatsOf(c);
@@ -368,11 +392,11 @@ function breakPress(){
   // Acorde que ainda está assentando: espera a mão descer ou soltar de vez antes de comentar.
   if(chordTap){ tapped=true; freshNote=true; } else { freshNote=false; releasedEarly(); }
 }
-function stopLesson(){ lessonId++; teaching=false; flowStop(); demoStop(); listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; stopVoice(); }
+function stopLesson(){ lessonId++; clearTimeout(earTimer); teaching=false; flowStop(); demoStop(); listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; stopVoice(); }
 // Vez do aluno: zera o tempo para não contar a fala e o exemplo do professor como hesitação.
-function studentTurn(delay){ teaching=false; demoStop(); clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=lastPressAt=Date.now()+(delay||0); newTurn(); renderSeq(); renderNow(); feedbackForHeld(); }
+function studentTurn(delay){ teaching=false; stepWrong=0; clearTimeout(earTimer); demoStop(); clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=lastPressAt=Date.now()+(delay||0); newTurn(); renderSeq(); renderNow(); feedbackForHeld(); }
 function beginTraining(kind,title,list,extra){
-  stopLesson(); offer=null; training=Object.assign({kind,title,goal:2,mao:"D",compasso:4,base:list},extra); missed=null; setView(training.mao); chords=withHand(list,training.mao); step=0; mission=newMission();
+  stopLesson(); offer=null; training=Object.assign({kind,title,goal:2,mao:"D",compasso:4,base:list},extra); missed=null; setView(training.view||training.mao); stepWrong=0; chords=withHand(list,training.mao); step=0; mission=newMission();
   window.missionRounds=0; if(kind==="missao") localStorage.setItem("tecladoIvanMissionRounds","0");
   if(kind==="missao"||kind==="passo") localStorage.setItem("tecladoIvanUltimo",kind);
   $("trainTitle").textContent=title; showRounds(); showSub(); showHands(); showBpm(); setState("pronto"); setLine("");
@@ -380,14 +404,15 @@ function beginTraining(kind,title,list,extra){
 }
 // Escolha da mão: aparece só antes de começar a aula.
 function showHands(){
-  const box=$("maos"), t=training, tem=t.kind!=="exercicio"&&t.kind!=="trecho"; box.classList.toggle("tem",tem); if(!tem) return;
+  const box=$("maos"), t=training, tem=t.kind!=="exercicio"&&t.kind!=="trecho"&&!t.fixa; box.classList.toggle("tem",tem); if(!tem) return;
   const feitas=t.kind==="passo"?doneHands(TRILHA[t.idx]):[];
   box.innerHTML=[["D","Mão direita"],["E","Mão esquerda"],["J","As duas juntas"]].map(([m,n])=>'<button data-mao="'+m+'" aria-pressed="'+(t.mao===m)+'">'+n+(feitas.includes(m)?'<svg class="certa" viewBox="0 0 34 34" role="img" aria-label="feita"><path d="M4 19.5C8 22 10.5 25 12.5 29.5C16.5 18.5 22 10 30.5 4" fill="none" stroke="#1F7A4D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>':"")+"</button>").join("");
-  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ b.blur(); t.kind==="passo"?openStep(t.idx,b.dataset.mao):beginTraining(t.kind,t.title,t.base,{goal:t.goal,sub:t.sub,mao:b.dataset.mao}); });
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ b.blur(); t.kind==="passo"?openStep(t.idx,b.dataset.mao):t.kind==="missao"?openMission(window.currentMissionIdx||0,b.dataset.mao):beginTraining(t.kind,t.title,t.base,{goal:t.goal,sub:t.sub,mao:b.dataset.mao}); });
 }
 const counts = () => training.kind==="missao" || training.kind==="passo";
 function showRounds(){
   const lines=Math.max(...chords.map(c=>c.line||0))+1;
+  const rot=chords[shownStep()].rotulo; if(rot&&training.kind!=="trecho"){ $("missionProgress").textContent=rot+(training.goal>1?", volta "+Math.min((window.missionRounds||0)+1,training.goal)+" de "+training.goal:""); return; }
   if(training.kind==="trecho"){ $("missionProgress").textContent="Voltas limpas: "+(training.limpas||0)+" de 2"; return; }
   $("missionProgress").textContent=lines>1?"Frase "+((chords[shownStep()].line||0)+1)+" de "+lines:counts()?"Volta "+Math.min((window.missionRounds||0)+1,training.goal)+" de "+training.goal:"";
 }
@@ -433,7 +458,7 @@ const $ = id => document.getElementById(id);
 const W=1440/14, WHITES=[0,2,4,5,7,9,11];
 // Parte do teclado que aparece: duas oitavas para uma mão, três para as duas.
 let view={lo:60,hi:83};
-function setView(mao){ const v=mao==="E"?{lo:48,hi:71}:mao==="J"?{lo:48,hi:83}:{lo:60,hi:83}; if(v.lo===view.lo&&v.hi===view.hi) return; view=v; handNow=null; buildKeyboard(); }
+function setView(mao){ const v=mao.lo?mao:mao==="E"?{lo:48,hi:71}:mao==="J"?{lo:48,hi:83}:{lo:60,hi:83}; if(v.lo===view.lo&&v.hi===view.hi) return; view=v; handNow=null; buildKeyboard(); }
 const viewWide = () => (view.hi-view.lo+1)/12*7*W;
 const keyX = midi => { const o=Math.floor((midi-view.lo)/12), pc=midi%12, w=WHITES.indexOf(pc); return w>=0 ? (o*7+w+.5)*W : (o*7+WHITES.indexOf(pc-1)+1)*W; };
 // Toda tecla do Casio aparece no desenho. Fora do trecho mostrado, usa a mesma nota mais próxima.
@@ -458,20 +483,24 @@ function targetMidis(chord){
   const pcs=c.pcs; const root=60+pcs[0];
   return pcs.map(pc=>root+((pc-pcs[0]+12)%12));
 }
+// Leitura, memória e ouvido: sem guia na tela. Depois de três erros no mesmo ponto, ela volta para ajudar.
+const secret = i => !sheetDone && (training.ouvido ? i>=(training.referencia||0) : !!training.memoria&&(window.missionRounds||0)>0);
+const noGuide = () => stepWrong<3 && (!!training.semDesenho || secret(shownStep()));
 function renderKeyboard(){
+  const guide=!noGuide(); document.body.classList.toggle("sem-guia",!guide);
   const chord=chords[shownStep()], targets=targetMidis(chord), fingers=fingersOf(chord);
   const lit=new Map(visibleNotes().map(n=>[onScreen(n),code(n)])), okPcs=new Set(lit.values());
   const calm=new Set(teaching||viewHold!==null?[]:[...carried,...(press?press.early:[])].filter(n=>held.has(n)).map(onScreen));
   const look=midi=>{ const good=chord.pcs.includes(lit.has(midi)?lit.get(midi):code(midi)); return {good,down:lit.has(midi)&&!(calm.has(midi)&&!good)}; };
   document.querySelectorAll("#keyboard .key").forEach(key=>{
-    const midi=+key.dataset.midi, pos=targets.indexOf(midi), {good,down}=look(midi);
-    key.classList.toggle("target-key",pos>=0); key.dataset.finger=pos>=0?fingers[pos]:"";
+    const midi=+key.dataset.midi, pos=guide?targets.indexOf(midi):-1, {good,down}=look(midi);
+    key.classList.toggle("target-key",pos>=0); key.dataset.finger=pos>=0?fingers[pos]||"":"";
     key.classList.toggle("pressed-right",down&&good); key.classList.toggle("pressed-wrong",down&&!good); key.classList.toggle("pressed-calm",calm.has(midi)&&!down);
     key.classList.toggle("missing",pos>=0&&lit.size>0&&!okPcs.has(code(midi)));
   });
   document.querySelectorAll("#nomes span").forEach(l=>{
     const midi=+l.dataset.midi, {good,down}=look(midi);
-    l.classList.toggle("alvo",targets.includes(midi)||(down&&good)); l.classList.toggle("erro",down&&!good);
+    l.classList.toggle("alvo",(guide&&targets.includes(midi))||(down&&good)); l.classList.toggle("erro",down&&!good);
   });
 }
 // Mão desenhada: cinco dedos que deslizam até as teclas alvo. É guia de posição, o MIDI não informa o dedo usado.
@@ -481,20 +510,21 @@ let handNow=null, handGoal=null, handFrame=0;
 // Uma ou duas mãos. A esquerda é a direita espelhada: o polegar fica à direita dela.
 function handTarget(){
   const okPcs=new Set(visibleNotes().map(code));
-  return handsOf(chords[shownStep()]).map(({lado,midis:m,dedos:f,base:b})=>{
+  return allHands(chords[shownStep()]).map(({lado,midis:m,dedos:f,base:b,segue})=>{
     const s=lado==="E"?-1:1, um=f.indexOf(1);
     const base=b!=null?keyX(b):um>=0?keyX(m[um]):keyX(m[0])-s*(f[0]-1)*W;
     const x=[0,1,2,3,4].map(i=>base+s*i*W), y=HAND.map(h=>h.y), press=[0,0,0,0,0];
     f.forEach((d,i)=>{ x[d-1]=keyX(m[i]); if(blackPcs.has(m[i]%12)) y[d-1]=158; if(okPcs.has(code(m[i]))) press[d-1]=1; });
-    if(f.length===3){ x[1]=(x[0]+x[2])/2; x[3]=(x[2]+x[4])/2; }
-    return {lado,s,base,x,y,press,on:f};
+    // Dedos livres ficam entre os que tocam.
+    const o=[...f].sort((a,b)=>a-b); o.slice(1).forEach((d,i)=>{ const a=o[i]; for(let k=a+1;k<d;k++) x[k-1]=x[a-1]+(x[d-1]-x[a-1])*(k-a)/(d-a); });
+    return {lado,s,base,palma:base+(x[4]-base-s*4*W)/2,x,y,press,on:segue?[]:f};
   });
 }
 function drawHand(hs){
   $("mao").innerHTML='<defs><filter id="sombra" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>'+hs.map(h=>{
     let shade="",edge="",skin="",nails="",folds="";
     HAND.forEach((g,i)=>{
-      const s=h.s, x=h.x[i]+s*g.x, y=h.y[i]-7*h.press[i], b=BEND[i], ex=h.base+s*g.e, dx=ex-x;
+      const s=h.s, x=h.x[i]+s*g.x, y=h.y[i]-7*h.press[i], b=BEND[i], ex=h.palma+s*g.e, dx=ex-x;
       const d="M"+x+" "+y+"C"+(x+s*b[0]+dx*.1)+" "+(y+b[1])+" "+(x+dx*.45)+" "+(y+b[3])+" "+ex+" 425", lift=1-h.press[i], on=h.on.includes(i+1);
       shade+='<path d="'+d+'" stroke-width="'+g.w+'" transform="translate('+(6+10*lift)+' '+(4+12*lift)+')"/>';
       edge+='<path d="'+d+'" stroke-width="'+(g.w+6)+'"/>'; skin+='<path d="'+d+'" stroke-width="'+g.w+'"/>';
@@ -507,7 +537,7 @@ function drawHand(hs){
 function moveHand(last){
   const now=performance.now(), dt=Math.min(50,last?now-last:16), slow=1-Math.exp(-dt/75), fast=1-Math.exp(-dt/28);
   let left=0; const go=(a,b,k)=>{ const v=a+(b-a)*k; left=Math.max(left,Math.abs(b-v)); return v; };
-  handNow=handGoal.map((g,j)=>{ const h=handNow[j]; return Object.assign({},g,{base:go(h.base,g.base,slow),x:h.x.map((v,i)=>go(v,g.x[i],slow)),y:h.y.map((v,i)=>go(v,g.y[i],slow)),press:h.press.map((v,i)=>go(v,g.press[i],fast))}); });
+  handNow=handGoal.map((g,j)=>{ const h=handNow[j]; return Object.assign({},g,{base:go(h.base,g.base,slow),palma:go(h.palma,g.palma,slow),x:h.x.map((v,i)=>go(v,g.x[i],slow)),y:h.y.map((v,i)=>go(v,g.y[i],slow)),press:h.press.map((v,i)=>go(v,g.press[i],fast))}); });
   if(left<.02) handNow=handGoal;
   drawHand(handNow); handFrame=left<.02?0:requestAnimationFrame(()=>moveHand(now));
 }
@@ -520,10 +550,31 @@ function renderHand(){
   if(!handNow || handNow.length!==handGoal.length || handNow[0].lado!==handGoal[0].lado || matchMedia("(prefers-reduced-motion: reduce)").matches){ handNow=handGoal; drawHand(handNow); }
   else if(!handFrame) handFrame=requestAnimationFrame(()=>moveHand(0));
 }
+// Força do toque: compara o que a folha pede forte com o que pede leve.
+function noteForce(c){ if(!c.forca) return; const v=targetMidis(c).map(m=>lastVel[m]).filter(Boolean); if(v.length) mission[c.forca].push(v.reduce((a,b)=>a+b,0)/v.length); }
+function forceText(){
+  const m=a=>a.reduce((x,y)=>x+y,0)/a.length; if(mission.forte.length<3||mission.leve.length<3) return null;
+  return m(mission.forte)-m(mission.leve)>=6?"O forte e o leve saíram diferentes, como a folha pede.":"O forte e o leve saíram quase iguais. Na próxima, só encoste o peso da mão quando a folha pedir leve.";
+}
+// No improviso, qualquer nota da escala vale, uma por vez.
+const fits = (c,pcs) => c.livre ? pcs.size===1&&c.pcs.includes([...pcs][0]) : pcs.size===c.pcs.length&&c.pcs.every(p=>pcs.has(p));
+const keeps = (c,pcs) => c.livre ? pcs.size>0 : c.pcs.every(p=>pcs.has(p));
+// ---------- Ouvido ----------
+// O professor toca e o aluno procura. Se ficar parado ou errar, ele toca de novo.
+function earTurn(wait){
+  clearTimeout(earTimer); if(!training.ouvido) return; const id=lessonId, eco=training.eco, c=chords[step], first=!step||chords[step-1].line!==c.line;
+  if(eco&&!first){ earTimer=setTimeout(()=>{ if(id===lessonId&&!held.size) earPhrase(id); },9000); return; }
+  earTimer=setTimeout(()=>{ if(id!==lessonId) return; if(eco) return earPhrase(id); playChord(targetMidis(c)); setLine(step<(training.referencia||0)?"Este é o "+chordWord(c.name)+", a referência.":"Qual é este acorde?","hint"); earTimer=setTimeout(()=>{ if(id===lessonId&&!held.size) earTurn(0); },8000); },wait==null?700:wait);
+}
+function earPhrase(id){
+  const l=chords[step].line, ini=chords.findIndex(c=>c.line===l), trecho=chords.filter(c=>c.line===l); step=ini; teaching=true; carried=new Set(held); stepWrong=0; renderSeq(); setLine("Escute.","hint"); let t=0;
+  trecho.forEach(c=>{ setTimeout(()=>{ if(id===lessonId) playChord(c.midis); },t); t+=stepBeats(c)*beatMs(); });
+  earTimer=setTimeout(()=>{ if(id!==lessonId) return; teaching=false; freshNote=false; carried=new Set(held); setLine("Sua vez. Repita de ouvido, começando no "+trecho[0].name+".","hint"); lastPressAt=chordStartedAt=Date.now(); earTurn(); },t+150);
+}
 // ---------- Tocar sem parar ----------
 // A música anda pelo relógio. Cada nota vale do fim da anterior até perto da próxima, e o que faltou fica marcado.
 let missedSteps=new Set();
-const stepBeats = c => c.finger ? (c.beats||1)+(c.rest||0) : 4;
+const stepBeats = c => beatsOf(c)+(c.rest||0);
 function flowStop(){ if(flow){ clearTimeout(flow.timer); flow=null; } missedSteps=new Set(); }
 function flowStart(at){
   flowStop(); flow={k:-1,total:chords.length*(training.goal||1),pos:0,next:at,got:new Set(),early:new Set(),hit:false,hits:0,heard:performance.now(),timer:0};
@@ -546,8 +597,8 @@ function flowStep(){
   flow.timer=setTimeout(flowStep,Math.max(0,flow.next-performance.now()));
 }
 function flowCheck(){
-  const c=chords[step]; if(flow.k<0||flow.hit||!c.pcs.every(p=>flow.got.has(p))) return;
-  flow.hit=true; flow.hits++; midiHits++; midiStreak++; mission.hits++; chordProfile(c.name).hits++; renderMidiStats(); renderSeq();
+  const c=chords[step]; if(flow.k<0||flow.hit||!keeps(c,flow.got)) return;
+  flow.hit=true; noteForce(c); flow.hits++; midiHits++; midiStreak++; mission.hits++; chordProfile(c.name).hits++; renderMidiStats(); renderSeq();
 }
 function flowNote(note){
   const pc=code(note), n=chords.length, now=performance.now(), cur=flow.k>=0?chords[step]:null, next=flow.k+1<flow.total?chords[(flow.k+1)%n]:null;
@@ -555,7 +606,7 @@ function flowNote(note){
   const near=flow.next-now<Math.min(beatMs()*.4,cur?(flow.next-flow.start)*.5:1e9);
   if(cur && cur.pcs.includes(pc) && !flow.got.has(pc)){ flow.got.add(pc); flowCheck(); }
   else if(next && near && next.pcs.includes(pc)) flow.early.add(pc);
-  else if(cur && !cur.pcs.includes(pc)){ midiWrong++; midiStreak=0; mission.wrong++; stumble(step); lastMidiEvent=noteOf(pc)+" fora do lugar"; renderMidiStats(); }
+  else if(cur && !cur.pcs.includes(pc) && !otherHeight(pc,cur)){ midiWrong++; midiStreak=0; mission.wrong++; stumble(step); lastMidiEvent=noteOf(pc)+" fora do lugar"; renderMidiStats(); }
 }
 function flowEnd(){
   const hits=flow.hits, total=flow.total, marks=missedSteps; clearTimeout(flow.timer); flow=null; missedSteps=marks; rounds++; localStorage.setItem("tecladoIvanVoltas",String(rounds));
@@ -574,14 +625,27 @@ function setState(e){ document.body.dataset.estado=e; if(e!=="fim") circled=-1; 
   $("pular").classList.toggle("tem",!!side); if(side){ $("pular").textContent=side.seguir; $("pular").onclick=side.go; } }
 function buildSheet(){
   sheetOf=chords; const box=$("seq"); 
-  if(!chords[0].finger){
+  if(training.pauta) return buildStaff(box);
+  if(!chords[0].finger&&!chords[0].bloco){
     box.className="acordes"; box.style.setProperty("--f",chords.length>5?78:chords.length>4?94:112);
-    box.innerHTML=chords.map(c=>'<div class="m" data-p><span class="ch">'+c.name+'</span>'+TICK+'<div class="nt">'+(c.nt||c.notes)+'</div><div class="bt">'+strokes(4)+'</div></div>').join("");
+    box.innerHTML=chords.map(c=>'<div class="m" data-p><span class="ch" data-nome>'+c.name+'</span>'+TICK+'<div class="nt">'+(c.nt||c.notes)+'</div><div class="bt">'+strokes(4)+'</div></div>').join("");
     return;
   }
   box.className="melodia"+(training.mao==="J"?" juntas":""); const lines=[];
-  chords.forEach((c,i)=>{ const l=c.line||0; (lines[l]=lines[l]||[]).push('<div class="nota'+(c.bar?" barra":"")+'" data-p style="flex:'+((c.beats||1)+(c.rest||0))+'"><b>'+c.name+'</b><small>'+(c.fingers&&c.fingers.length>1?'esq. '+c.fingers[0]+'<br>dir. '+c.fingers[1]:'dedo '+c.finger+(c.rest?', respire':''))+'</small><span class="tp">'+strokes(c.beats||1)+'</span></div>'); });
+  chords.forEach((c,i)=>{ const l=c.line||0; (lines[l]=lines[l]||[]).push('<div class="nota'+(c.bar?" barra":"")+'" data-p style="flex:'+((c.beats||1)+(c.rest||0))+'">'+(chords.some(x=>x.cifra)?'<span class="cifra">'+(c.cifra||'')+'</span>':'')+'<b data-nome'+(c.bloco&&!c.finger?' style="font-size:calc(56 * var(--u))"':'')+'>'+(c.show||c.name)+'</b><small>'+(c.bloco?c.peq:c.fingers&&c.fingers.length>1?'esq. '+c.fingers[0]+'<br>dir. '+c.fingers[1]:'dedo '+c.finger+(c.rest?', respire':''))+'</small><span class="tp">'+strokes(c.beats||1)+'</span></div>'); });
   box.innerHTML=lines.map(l=>'<div class="frase">'+l.join("")+'</div>').join("");
+}
+// Pauta em clave de Sol. Cada passo da escala sobe 7 unidades; o Mi central fica na primeira linha.
+const PASSO={0:0,2:1,4:2,5:3,7:4,9:5,11:6};
+function buildStaff(box){
+  box.className="melodia partitura"; let pos=0, fase=0; chords.some(c=>c.bar||(fase+=c.beats+(c.rest||0),false)); const lines=[], g=c=>String.fromCharCode(c), t=(x,y,c)=>'<text x="'+x+'" y="'+y+'">'+g(c)+'</text>';
+  chords.forEach(c=>{
+    const h=(c.hands||[]).find(x=>x.lado==="D"&&!x.segue), m=h?h.midis[0]:c.midis[0], y=110-7*(PASSO[m%12]+7*(Math.floor(m/12)-5)), b=c.beats, cheio=b<2;
+    const fig=t(4,y,b>=4?0xE0A2:cheio?0xE0A4:0xE0A3)+(b<4?'<line x1="19.500" x2="19.500" y1="'+(y-2)+'" y2="'+(y-49)+'"/>':"")+(b<1?t(18.5,y-49,0xE240):"")+(b===1.5||b===3?t(27,y-(y%14===12?0:7),0xE1E7):"")+(m===60?'<line x1="-3" x2="28" y1="110" y2="110"/>':"");
+    const l=c.line||0, dur=b+(c.rest||0), pausa=c.rest?'<svg class="pausa" style="left:'+(b/dur*100)+'%" width="40" viewBox="0 0 40 150">'+((pos+b-fase)%4===0?'<line x1="-10" x2="-10" y1="40" y2="96" stroke="#241810" stroke-width="2"/>':'')+t(2,c.rest>=2?68:68,c.rest>=2?0xE4E4:0xE4E5)+'</svg>':"";
+    (lines[l]=lines[l]||[]).push('<div class="nota'+(c.bar?" barra":"")+'" data-p style="flex:'+dur+'"><span class="cifra">'+(c.cifra||"")+'</span><b>'+c.name+'</b><svg class="fig" width="40" viewBox="0 0 40 150">'+fig+'</svg>'+pausa+'<small>'+c.name+'</small></div>'); pos+=dur;
+  });
+  box.innerHTML=lines.map((l,i)=>'<div class="frase"><svg class="linhas" viewBox="0 0 100 150" preserveAspectRatio="none">'+[40,54,68,82,96].map(y=>'<line x1="0" x2="100" y1="'+y+'" y2="'+y+'" stroke="#6A5A45" stroke-width="1.500" vector-effect="non-scaling-stroke"/>').join("")+'</svg><div class="clave" style="flex:none;width:calc('+(i?64:96)+' * var(--u))"><span class="cifra" style="display:block;height:calc(31 * var(--u))"></span><svg width="90" viewBox="0 0 90 150">'+t(8,82,0xE050)+(i?"":t(54,54,0xE084)+t(54,82,0xE084))+'</svg></div>'+l.join("")+'</div>').join("");
 }
 function renderSeq(){
   if(sheetOf!==chords) buildSheet();
@@ -589,6 +653,7 @@ function renderSeq(){
   box.querySelectorAll("[data-p]").forEach((el,i)=>{
     const now=i===cur&&!sheetDone, hit=viewHold===i;
     el.classList.toggle("agora",now||(sheetDone&&i===circled)); el.classList.toggle("feito",sheetDone||i<cur&&!now);
+    const esconde=secret(i)&&!(i<cur&&!teaching), nome=el.querySelector("[data-nome]"); if(nome) nome.textContent=esconde?"?":chords[i].show||chords[i].name; el.classList.toggle("segredo",esconde||(!!training.semDesenho&&!training.pauta&&!!nome&&!(i<cur)&&!sheetDone));
     const falta=!teaching&&missedSteps.has(i)&&(sheetDone||i<cur);
     el.classList.toggle("faltou",falta); el.classList.toggle("ok",!teaching&&!falta&&(sheetDone||i<cur||hit||!!(flow&&flow.hit&&now)));
     if(!hit&&!((teaching||press||flow)&&now)&&i>=cur) el.classList.remove("toca");
@@ -610,18 +675,19 @@ function renderNow(){
   $("now").textContent = list.length ? [...new Set(list)].join(", ") : "nenhuma";
   renderKeyboard(); renderHand();
 }
-const fingerText = c => handsOf(c).map(h=>(h.dedos.length>1?"dedos "+h.dedos[0]+", "+h.dedos[1]+" e "+h.dedos[2]:"dedo "+h.dedos[0])+" da mão "+LADO[h.lado]).join(" e ");
+const fingerText = c => c.livre?"qualquer dedo da mão direita, uma nota por vez":handsOf(c).map(h=>(h.dedos.length>1?"dedos "+h.dedos.slice(0,-1).join(", ")+" e "+h.dedos[h.dedos.length-1]:"dedo "+h.dedos[0])+" da mão "+LADO[h.lado]).join(" e ");
 function feedbackForHeld(){
   const target = chords[step], counted = countedNotes();
   const heldPcs = new Set(counted.map(code));
   const wrong = [...heldPcs].filter(pc=>!target.pcs.includes(pc));
   const missing = target.pcs.filter(pc=>!heldPcs.has(pc));
-  if(wrong.some(pc=>pc>=200 && target.pcs.includes(pc%100))){
-    setLine("A nota é essa, mas na região grave. Toque uma oitava abaixo, com a mão esquerda.","hint");
+  if(wrong.some(pc=>otherHeight(pc,target))){
+    setLine(training.exato?"A nota é essa, mas em outra altura. Siga a tecla verde.":"A nota é essa, mas na região grave. Toque uma oitava abaixo, com a mão esquerda.","hint");
     $("feedback").textContent=$("linha").textContent;
   } else if(wrong.length){
     const miss=target.pcs.findIndex(pc=>!heldPcs.has(pc)), to=miss<0?null:noteOf(target.pcs[miss])+where(target,miss), errs=[...new Set(wrong.map(noteOf))];
-    setLine(errs.join(" e ")+(errs.length>1?" não entram":" não entra")+(target.finger?" aqui. ":" no "+(FALAS._acordes[target.name]||target.name)+". ")+(to?"Procure "+to+".":"Solte essa tecla."),"hint");
+    if(noGuide()){ setLine(training.ouvido?"Ainda não é esse. Escute de novo.":errs.join(" e ")+(errs.length>1?" não entram":" não entra")+". Pense antes de olhar: "+(target.finger?"que nota é essa?":"quais são as notas do "+chordWord(target.name)+"?"),"hint"); $("feedback").textContent=$("linha").textContent; if(training.ouvido&&!training.eco) earTurn(1600); return; }
+    setLine(errs.join(" e ")+(errs.length>1?" não entram":" não entra")+(target.finger?" aqui. ":" no "+chordWord(target.name)+". ")+(to?"Procure "+to+".":"Solte essa tecla."),"hint");
     $("feedback").textContent = "Você tocou " + errs.join(", ") + ", que não entra em " + target.name + ". Solte a tecla laranja e procure as verdes: " + target.notes + ".";
   } else if(counted.length && missing.length){
     missed=target.pcs.indexOf(missing[0]);
@@ -636,27 +702,28 @@ function showNext(roundDone){
   clearHold(); if(roundDone) sheetDone=true;
   $("feedback").textContent = roundDone ? "Volta completa. Muito bem, Ivan." : "Agora " + chords[step].name + ": " + (chords[step].finger ? "" : chords[step].notes + ", ") + fingerText(chords[step]) + ".";
   renderSeq(); renderNow();
-  if(roundDone) missionRoundDone();
+  if(roundDone) missionRoundDone(); else earTurn();
 }
 let pendingRound = false, finishedTurn = null;
 function check(){
   if(teaching) return;
   const target=chords[step], pcs=new Set(countedNotes().map(code));
-  if(press){ if(!target.pcs.every(p=>pcs.has(p))) breakPress(); return; }
+  if(press){ if(!keeps(target,pcs)) breakPress(); return; }
   if(tapped && !held.size){ tapped=false; freshNote=false; releasedEarly(); return; }
   if(!freshNote) return;
-  if(pcs.size===target.pcs.length && target.pcs.every(p=>pcs.has(p))) startPress();
+  if(fits(target,pcs)) startPress();
   else if(viewHold===null) feedbackForHeld();
 }
 // A nota ou o acorde foi segurado pelo tempo certo: conta o acerto e passa para o próximo.
 function finishPress(){
   const at=press.at, early=[...press.early].filter(n=>held.has(n)); cancelPress();
+  noteForce(chords[step]); stepWrong=0;
   const done=chords[step], doneStep=step, cp=chordProfile(done.name), full=beatsOf(done)*beatMs();
   if(doneStep>0) turn.gaps.push({name:done.name,s:Math.max(0,at-lastPressAt)/1000}); mission.hits++; lastPressAt=at;
   midiHits++; midiStreak++; cp.hits++; cp.timedHits=(cp.timedHits||0)+1; cp.timeTotal+=Math.max(0,at-chordStartedAt); chordStartedAt=keepTime?at+full:at;
   // Quem já apertou a próxima nota no tempo não precisa apertar de novo.
   carried=new Set([...held].filter(n=>!early.includes(n))); carriedKey=chordKey(done); freshNote=early.length>0;
-  lastDone=done.finger||keepTime?null:{pcs:done.pcs,at}; step=(step+1)%chords.length;
+  lastDone=done.finger||done.livre||done.bloco||keepTime?null:{pcs:done.pcs,at}; step=(step+1)%chords.length;
   pendingRound=step===0;
   if(pendingRound){ rounds++; localStorage.setItem("tecladoIvanVoltas", String(rounds)); }
   if($("linha").dataset.kind==="hint") lineTimer=setTimeout(()=>setLine(""),1200); else setLine("");
@@ -671,12 +738,12 @@ function finishPress(){
   viewHold=doneStep;
   $("feedback").textContent="Acorde certo, Ivan. Respire, solte as teclas e prepare a mão para o próximo.";
   renderSeq(); renderNow();
-  holdTimer=setTimeout(()=>showNext(pendingRound),keepTime?rest+150:1000);
+  holdTimer=setTimeout(()=>showNext(pendingRound),keepTime&&!training.toqueLivre?rest+150:1000);
 }
 function onMidi(event){
   const [status, note, velocity] = event.data;
   const command = status & 0xf0;
-  if(flow && !teaching && command===0x90 && velocity>0){ stopVoice(); if(!held.has(note)){ held.add(note); flowNote(note); } renderNow(); return; }
+  if(flow && !teaching && command===0x90 && velocity>0){ stopVoice(); if(!held.has(note)){ held.add(note); lastVel[note]=velocity; flowNote(note); } renderNow(); return; }
   if(flow && !teaching && (command===0x80||command===0x90)){ held.delete(note); carried.delete(note); renderNow(); return; }
   if(command===0x90 && velocity>0){
     // Notas em comum podem fechar o acorde antes de a mão terminar de descer. O resto não é erro.
@@ -688,11 +755,11 @@ function onMidi(event){
       const pc=code(note), target=chords[step]; freshNote=true; profile.velocities.push(velocity); if(profile.velocities.length>200) profile.velocities.shift();
       const next=chords[(step+1)%chords.length];
       if(press && !target.pcs.includes(pc) && next.pcs.includes(pc)){ press.early.add(note); lastMidiEvent=noteOf(pc)+" um pouco cedo"; setLine("Espere, "+spoken(target)+" dura "+beatsText(beatsOf(target))+".","hint"); }
-      else if(target.pcs.includes(pc) || (pc>=200 && target.pcs.includes(pc%100))){ lastMidiEvent=noteOf(pc)+" certa em "+target.name; }
-      else { midiWrong++; midiStreak=0; lastMidiEvent=noteOf(pc)+" errada, não entra em "+target.name; chordProfile(target.name).wrong++; mission.wrong++; stumble(step); turn.wrongTotal++; turn.wrong[target.name]=(turn.wrong[target.name]||0)+1; if(window.guidedLesson && turn.wrong[target.name]===2) sayWhenQuiet(FALAS.erroRepetido,900); profile.wrongNotes[noteOf(pc)]=(profile.wrongNotes[noteOf(pc)]||0)+1; professorInsight(); }
+      else if(target.pcs.includes(pc) || otherHeight(pc,target)){ lastMidiEvent=noteOf(pc)+" certa em "+target.name; }
+      else { midiWrong++; stepWrong++; midiStreak=0; lastMidiEvent=noteOf(pc)+" errada, não entra em "+target.name; chordProfile(target.name).wrong++; mission.wrong++; stumble(step); turn.wrongTotal++; turn.wrong[target.name]=(turn.wrong[target.name]||0)+1; if(window.guidedLesson && turn.wrong[target.name]===2) sayWhenQuiet(FALAS.erroRepetido,900); profile.wrongNotes[noteOf(pc)]=(profile.wrongNotes[noteOf(pc)]||0)+1; professorInsight(); }
       saveProfile(); renderMidiStats();
     }
-    held.add(note);
+    held.add(note); lastVel[note]=velocity;
     if(teaching) carried.add(note);
   }
   if(command===0x80 || (command===0x90 && velocity===0)){ held.delete(note); carried.delete(note); }
@@ -858,7 +925,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>54){
+    if(v && v.version>55){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -943,7 +1010,7 @@ const TRILHA=[
  {id:"quatro",titulo:"Quatro acordes",quem:"Poderoso Deus, Antônio Cirilo",sub:"C, Am, F e G, a volta completa.",acordes:["C","Am","F","G"],goal:2,
   fim:"Você saiu de três notas e chegou à volta completa do louvor."}
 ];
-const chordMap={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G:[7,11,2],Dm:[2,5,9],Em:[4,7,11],D:[2,6,9],A:[9,1,4],E:[4,8,11],Bm:[11,2,6],Bb:[10,2,5],Fm:[5,8,0]};
+const chordMap={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G:[7,11,2],Dm:[2,5,9],Em:[4,7,11],D:[2,6,9],A:[9,1,4],E:[4,8,11],Bm:[11,2,6],Bb:[10,2,5],Fm:[5,8,0],C7M:[0,4,7,11],F7M:[5,9,0,4],Am7:[9,0,4,7],Em7:[4,7,11,2],Dm7:[2,5,9,0],E7:[4,8,11,2],Gsus:[7,0,2],A9:[9,11,1,4],D9:[2,4,6,9],"G/B":[7,11,2],"F/C":[5,9,0],"G/C":[7,11,2]};
 const busca=document.getElementById("buscaMusica");
 let menuSong=null;
 const TRILHA_CIFRA = i => TRILHA[i].acordes;
@@ -981,10 +1048,11 @@ let listenTimers=[];
 async function midiOutput(){try{if(!navigator.requestMIDIAccess)return null;const access=await navigator.requestMIDIAccess();const outs=[...access.outputs.values()].filter(o=>o.state==="connected");return outs[0]||null;}catch(e){return null;}}
 async function playSong(){stopLesson();const id=lessonId;teaching=true;setState("aula");const out=await midiOutput();if(id!==lessonId)return;const beat=beatMs();let t=0;
  const note=(midi,start,dur,vel)=>{listenTimers.push(setTimeout(()=>{if(out){out.send([0x90,midi,vel]);setTimeout(()=>out.send([0x80,midi,0]),dur);}else{playChord([midi]);}},start));};
- for(let round=0;round<2;round++){chords.forEach((c,ci)=>{const start=t+ci*beat*4;listenTimers.push(setTimeout(()=>{step=ci;renderSeq();demoPress(targetMidis(c),beat*4);playMark(ci);$("feedback").textContent="Ouvindo a música: acorde "+c.name+" ("+c.notes+"), no tom do treino. Repare no baixo grave no tempo 1 e no acompanhamento nos tempos seguintes.";},start));
-  if(!c.finger&&training.mao==="D")note(48+c.pcs[0],start,beat*3,90);
+ for(let round=0;round<2;round++) chords.forEach((c,ci)=>{const start=t, dur=stepBeats(c)*beat; t+=dur; listenTimers.push(setTimeout(()=>{step=ci;renderSeq();demoPress(targetMidis(c),dur);playMark(ci);$("feedback").textContent="Ouvindo: "+c.name+" ("+c.notes+").";},start));
+  if(c.finger||c.bloco){ targetMidis(c).forEach(midi=>note(midi,start,dur*.92,82)); return; }
+  if(training.mao==="D")note(48+(c.baixo!=null?c.baixo:c.pcs[0]),start,beat*3,90);
   [0,1,2,1].forEach((p,bi)=>{targetMidis(c).forEach(midi=>note(midi,start+bi*beat,beat*.9,bi===0?82:64));});
- });t+=chords.length*beat*4;}
+ });
  listenTimers.push(setTimeout(()=>{setState("pronto");studentTurn();$("feedback").textContent=out?"Você ouviu no timbre do seu Casio. Agora toque você a mesma sequência, que o MIDI acompanha.":"Você ouviu pelo som do computador, porque a saída MIDI do Casio não apareceu. Com o cabo ligado no hub, o som sai no timbre do seu teclado. Agora toque você.";},t+300));}
 const listenBtn=document.getElementById("listenBtn"); if(listenBtn) listenBtn.onclick=playSong;
 
@@ -992,11 +1060,11 @@ const listenBtn=document.getElementById("listenBtn"); if(listenBtn) listenBtn.on
 // Módulos livres: iniciar, pular e revisitar qualquer missão
 const missionSeq=[
 ["C","Am","F","G"],["C","F","G","C"],["C","Am","F","G"],["C","Am","F","G"],
-["G","C","F","G"],["C","Am","F","G"],["Dm","Em","Am","G"],["G","C","D","Em"],
+["G","C","G","F"],["C","Am","F","G"],["Dm","Em","Am","G"],["G","C","D","Em"],
 ["C","F","Am","G"],["C","F","G"],["F","Am","G","C"],["C","Am","F","G"],
 ["C","F","Am","G"],["Am","F","C","G"],["C","Am","F","G"],["G","C","D","Em"],
 ["D","A","Bm","G"],["Am","F","C","G"],["C","G","Am","F"],["F","C","G","Am"],
-["Am","F","C","G"],["G","C","D"],
+["Am","F","C","G"],["C","Am","F","G"],
 ["Am","F","C","G"],["C","G","Am","F"],["Dm","G","C","Am"],["C","Am","Dm","G"],
 ["F","G","C","Am"],["Am","G","F","G"],["C","F","G","C"],["Am","F","C","G"]];
 document.querySelectorAll("#aba-modulos .item").forEach((el,i)=>{
@@ -1009,11 +1077,85 @@ document.querySelectorAll("#aba-modulos .item").forEach((el,i)=>{
     status.textContent="";status.appendChild(btn);
   }
 });
+// ---------- O que cada missão treina ----------
+// Posições próximas de C, Am, F e G: a mão direita quase não sai do lugar. Fontes em tests/fontes_missoes.md.
+const PERTO={C:"60:1 64:3 67:5",Am:"60:1 64:2 69:5",F:"60:1 65:3 69:5",G:"62:1 67:3 71:5",Dm:"62:1 65:3 69:5",Fm:"60:1 65:3 68:5",Bb:"62:1 65:2 70:5"};
+const COMSETIMA={C7M:"60:1 64:2 67:3 71:5",Am7:"69:1 72:2 76:3 79:5",F7M:"65:1 69:2 72:3 76:5",Em7:"64:1 67:2 71:3 74:5",Dm7:"62:1 65:2 69:3 72:5",Gsus:"67:1 72:4 74:5",G:"67:1 71:3 74:5",C9:"60:1 62:2 64:3 67:5",F9:"65:1 67:2 69:3 72:5"};
+const FUNDAMENTAL={C:48,Dm:50,D:50,Em:52,E:52,F:53,Fm:53,G:55,Gsus:55,A:57,Am:57,Bb:58,C7M:48,C9:48,Am7:57,F7M:53,F9:53,Em7:52,Dm7:50};
+// Com a direita perto do Dó central, a esquerda desce uma região, para uma mão não cobrir a outra.
+const FUNDO={C:48,Am:45,F:41,Fm:41,G:43,Bb:46};
+const fundo = n => FUNDO[n]+":5";
+const ACORDE_RAIZ = n => { const r=60+chordMap[n][0]; return chordMap[n].map((pc,i)=>r+((pc-chordMap[n][0]+12)%12)+":"+[1,3,5][i]).join(" "); };
+const teclas = t => t.split(" ").map(x=>x.split(":").map(Number));
+// Um passo da missão: nome, tempos, esquerda, direita ("tecla:dedo tecla:dedo") e o resto.
+function passo(name,beats,e,d,x){
+  x=x||{}; const mao=(lado,t,base)=>{ const p=teclas(t); return {lado,midis:p.map(a=>a[0]),dedos:p.map(a=>a[1]),base:base==null?null:base}; };
+  const hands=[]; if(e) hands.push(mao("E",e,x.baseE)); if(d) hands.push(x.livre?{lado:"D",midis:x.livre,dedos:[],base:60}:mao("D",d,x.baseD));
+  const midis=hands.flatMap(h=>h.midis), R=hands.find(h=>h.lado==="D"), L=hands.find(h=>h.lado==="E"), uma=!x.livre&&(R||L).midis.length===1;
+  const nomes=h=>h.midis.map(m=>names[m%12]).join(", "), dedos=h=>h.dedos.join(" ");
+  return Object.assign({name,bloco:true,beats,hands,midis,fingers:hands.flatMap(h=>h.dedos),pcs:midis.map(m=>m+300),finger:uma?(R||L).dedos[0]:undefined,label:name,
+    notes:(R?nomes(R):"")+(L?(R?", com ":"")+nomes(L)+" na esquerda":""),line:0,
+    peq:(x.livre?"uma verde":(L?"esq. "+dedos(L):"")+(L&&R?"<br>":"")+(R?(L?"dir. ":uma?"dedo ":"dedos ")+dedos(R):""))+(x.forca?'<br><span class="forca">'+x.forca+"</span>":"")},x);
+}
+// Mão que não toca neste passo continua no desenho, segurando ou esperando.
+function ligar(list){
+  ["E","D"].forEach(l=>{ if(!list.some(c=>c.hands.some(h=>h.lado===l))) return; let last=list.find(c=>c.hands.some(h=>h.lado===l)).hands.find(h=>h.lado===l);
+    list.forEach(c=>{ const h=c.hands.find(x=>x.lado===l&&!x.segue); if(h) last=h; else c.hands=l==="E"?[Object.assign({},last,{segue:true}),...c.hands]:[...c.hands,Object.assign({},last,{segue:true})]; }); });
+  let beat=0; list.forEach((c,i)=>{ const novo=i&&list[i-1].line!==c.line; if(c.bar==null) c.bar=beat>0&&beat%4===0; beat+=c.beats+(c.rest||0); });
+  return list;
+}
+const grave = (n,dedo) => FUNDAMENTAL[n]+":"+(dedo||5);
+const emLinha = (l,rotulo,list) => list.map(c=>Object.assign(c,{line:l,rotulo}));
+// Dedilhado 1, 3, 5, 3 nas posições próximas, com a nota grave no tempo 1.
+const dedilha = n => { const [a,b,c]=PERTO[n].split(" "); return [a,b,c,b].map((t,i)=>passo(names[teclas(t)[0][0]%12],1,i?null:fundo(n),t,{cifra:i?"":n,baseD:teclas(a)[0][0]})); };
+// Quando os Santos: melodia da lição e a nota grave nos tempos em que o acorde muda.
+function santosComBaixo(){
+  const t=TRILHA.find(x=>x.id==="santos"), baixo={0:"C",8:"C",16:"C",24:"G",32:"C",40:"F",48:"C",54:"G",56:"C"}, dedo={C:5,F:2,G:1}; let p=-t.antes;
+  return ligar(melody(t).map(c=>{ const b=baixo[p], q=passo(c.name,c.beats,b?grave(b,dedo[b]):null,c.midis[0]+":"+c.finger,{rest:c.rest,line:c.line,bar:c.bar,cifra:b||"",baseE:55,baseD:60}); p+=c.beats+c.rest; return q; }));
+}
+const DUAS={lo:48,hi:83}, GRAVE={lo:36,hi:71};
+function missionPlan(i){
+  const simples=(sub,x)=>Object.assign({list:buildChords(missionSeq[i]),sub,goal:2},x), fixa=(list,sub,x)=>Object.assign({list:list[0].hands?ligar(list):list,sub,goal:2,fixa:true,exato:true,view:DUAS},x);
+  const raiz=n=>ACORDE_RAIZ(n), volta=(l,rot,ns,f)=>emLinha(l,rot,ns.map(f));
+  switch(i){
+    case 0: return simples("Quatro acordes, com os dedos 1, 3 e 5.");
+    case 1: { const f=(nome,e,d,l,rot)=>emLinha(l,rot,[[48+e[0],"E",e[1]],[60+d[0],"D",d[1]],[72+d[0],"D",d[1]],[60+d[0],"D",d[1]],[48+e[0],"E",e[1]]].map(([m,h,k])=>passo(nome,2,h==="E"?m+":"+k:null,h==="D"?m+":"+k:null,h==="E"?{baseE:55}:{baseD:m-(m%12)})));
+      return fixa([...f("Dó",[0,5],[0,1],0,"Dó, antes das 2 pretas"),...f("Fá",[5,2],[5,4],1,"Fá, antes das 3 pretas"),...f("Sol",[7,1],[7,5],2,"Sol, depois do Fá")],"Ache a mesma nota em três alturas. O Dó fica antes do grupo de 2 teclas pretas, e o Fá, antes do grupo de 3.",{goal:1}); }
+    case 2: return simples("A esquerda toca só a nota grave, com o dedo 5. A direita toca o acorde.",{mao:"J"});
+    case 3: return simples("Desta vez a música não espera. Troque sempre no tempo 1, mesmo se errar.",{semParar:true,goal:3});
+    case 4: return simples("Deus Me Ama, de Thalles Roberto. A nota grave na esquerda e o acorde na direita.",{mao:"J"});
+    case 5: return simples("Poderoso Deus. A volta mais usada do louvor, com as duas mãos.",{mao:"J"});
+    case 6: return Object.assign(simples("Os seis acordes que combinam no tom de Dó. Repare que a mão mantém o mesmo formato."),{list:buildChords(["C","Dm","Em","F","G","Am"])});
+    case 7: return simples("O D tem uma tecla preta, o Fá sustenido, no dedo 3.");
+    case 8: return fixa(["C","Am","F","G"].flatMap(n=>[passo(n,2,grave(n),raiz(n),{forca:"forte"}),passo(n,2,null,raiz(n),{forca:"leve"})]).map((c,k)=>Object.assign(c,{line:Math.floor(k/4)})),"Tempo 1 com as duas mãos, firme. Tempo 3 só com a direita, bem leve.");
+    case 9: return fixa(santosComBaixo(),"A melodia que você já sabe, agora com a esquerda marcando a nota grave.",{goal:1});
+    case 10: return simples("Só a cifra na tela. Se você errar três vezes no mesmo acorde, o desenho volta para ajudar.",{semDesenho:true});
+    case 11: { let l=0; const m=(rot,ns)=>[0,1].flatMap(()=>volta(l++,rot,ns,n=>typeof n==="string"?passo(n,4,grave(n),raiz(n)):passo(n[0],2,grave(n[0]),raiz(n[0])))); return fixa([...m("Deus Me Ama",["G","C","G","F"]),...m("Poderoso Deus",["C","Am",["F"],["Dm"],"G"]),...m("Porque Ele Vive",["C","F","C","G"])],"Três músicas seguidas, duas voltas de cada. A família não espera, então siga em frente se errar.",{semParar:true,goal:1}); }
+    case 12: return fixa(["C","Am","F","G"].map(n=>passo(n,4,null,PERTO[n])),"Os mesmos quatro acordes em posições próximas. Do C para o Am, só um dedo muda de tecla.",{goal:3,view:"D"});
+    case 13: return fixa([["C7M",4],["Am7",4],["F7M",4],["Gsus",2],["G",2]].map(([n,b])=>passo(n,b,null,COMSETIMA[n])),"Quatro notas por acorde. No fim, o Gsus pede para descansar no G.",{view:"D"});
+    case 14: return fixa(["C","Am","F","G"].flatMap((n,k)=>emLinha(Math.floor(k/2),null,dedilha(n))),"Uma nota por tempo na direita. A esquerda toca no tempo 1 e segura.",{view:GRAVE});
+    case 15: return fixa([["Tom de Dó",["C","F","G","C"]],["Tom de Sol",["G","C","D","G"]],["Tom de Ré",["D","G","A","D"]],["Tom de Lá",["A","D","E","A"]]].flatMap(([rot,ns],l)=>volta(l,rot,ns,n=>passo(n,4,null,raiz(n)))),"O mesmo caminho, 1, 4, 5 e 1, em quatro tons.",{goal:1,view:"D"});
+    case 16: return fixa([["Em Dó",["C","Am","F","G"]],["Em Sol",["G","Em","C","D"]],["Em Ré",["D","Bm","G","A"]]].flatMap(([rot,ns],l)=>volta(l,rot,ns,n=>passo(n,4,null,raiz(n)))),"A mesma volta em três tons. É assim que se ajusta a música para a voz de quem canta.",{goal:1,view:"D"});
+    case 17: { const p=(n,k)=>Array.from({length:4/k},(_,j)=>passo(n,k,j?null:fundo(n),PERTO[n])); let l=0; const v=(rot,k,porLinha)=>["C","Am","F","G"].flatMap((n,j)=>p(n,k).map(c=>Object.assign(c,{line:l+Math.floor(j/porLinha),rotulo:rot}))); const a=v("Um toque por compasso",4,4); l+=1; const b=v("Dois toques por compasso",2,2); l+=2; const c=v("Quatro toques por compasso",1,2); return fixa([...a,...b,...c],"A mesma volta em três ritmos. A direita quase não sai do lugar.",{semParar:true,goal:1,view:GRAVE}); }
+    case 18: { const q={C:[48,55],Am:[45,52],F:[41,48],G:[43,50]}; return fixa(["C","Am","F","G"].flatMap((n,k)=>[passo(n,2,q[n][0]+":5",PERTO[n]),passo(names[q[n][1]%12],2,q[n][1]+":1",null)].map(c=>Object.assign(c,{line:Math.floor(k/2)}))),"A direita segura o acorde por quatro tempos. A esquerda toca a fundamental no 1 e a quinta no 3.",{view:GRAVE}); }
+    case 19: { const s=["F","G","Am","C"], r=[]; let u="C"; while(r.length<6){ const o=s.filter(x=>x!==u); u=r.length<3?["F","G","C"][r.length]:o[Math.floor(Math.random()*o.length)]; r.push(u); } return {list:buildChords(["C",...r]),sub:"O primeiro acorde é a referência. Depois, escute e descubra: C, F, G ou Am?",goal:1,fixa:true,ouvido:true,referencia:1,toqueLivre:true}; }
+    case 20: return fixa([["Oceanos",["Am","C","G","F"]],["Lugar Secreto",["F","Am","G"]],["Bondade de Deus",["C","F","G","C"]]].reduce((a,[rot,ns])=>{ ns.forEach((n,k)=>{ if(k%2===0) a.l++; a.o.push(...emLinha(a.l,rot,dedilha(n))); }); return a; },{l:-1,o:[]}).o,"Três voltas do repertório em dedilhado, uma nota por tempo.",{goal:1,view:GRAVE});
+    case 21: return simples("Na segunda volta a cifra some. Confie na mão.",{memoria:true,goal:3,mao:"J",fixa:true});
+    case 22: return fixa(["C9","Am7","F9","Gsus"].map(n=>passo(n,4,grave(n),COMSETIMA[n])),"A nona deixa o acorde mais aberto. No C9, é o Ré que entra entre o Dó e o Mi.");
+    case 23: return fixa([["C","48:1","C"],["G/B","47:2","G"],["Am","45:3","Am"],["C/G","43:1","C"],["F","41:2","F"],["C/E","40:3","C"],["Dm","38:4","Dm"],["G","43:1","G"]].map(([n,e,d],k)=>passo(n,4,e,PERTO[d],{line:Math.floor(k/4)})),"Escute a esquerda: Dó, Si, Lá, Sol, Fá, Mi, Ré. Depois do primeiro Sol, o dedo 2 continua a descida.",{view:GRAVE});
+    case 24: return fixa([["C","F","Fm","C"],["C","Bb","F","C"]].flatMap((ns,l)=>volta(l,null,ns,n=>passo(n,4,fundo(n),PERTO[n]))),"Do F para o Fm, só o Lá desce meio tom. É esse detalhe que emociona.",{view:GRAVE});
+    case 25: { const pent=[60,62,64,67,69]; return fixa(["C","F","C","G"].flatMap((n,l)=>emLinha(l,"Frase "+(l+1),[passo(n,4,fundo(n),PERTO[n]),...[0,1,2,3].map(()=>passo("Improviso",1,null,"60:1",{livre:pent,show:"livre",label:"Improviso",notes:"Dó, Ré, Mi, Sol ou Lá"}))])),"Depois de cada acorde, quatro notas são suas. Qualquer tecla verde combina.",{goal:1,view:GRAVE}); }
+    case 26: { const a=dedilha("C"), b=dedilha("G"); return fixa([...emLinha(0,"Introdução",[...a,...b]),...emLinha(1,"Estrofe, leve",["C","Am","F","G"].map(n=>passo(n,4,fundo(n),PERTO[n],{forca:"leve"}))),...["F","G","C","Am"].flatMap((n,k)=>emLinha(2+Math.floor(k/2),"Refrão, forte",[passo(n,2,fundo(n),PERTO[n],{forca:"forte"}),passo(n,2,null,PERTO[n],{forca:"forte"})])),...emLinha(4,"Final",[passo("F",4,fundo("F"),PERTO.F),passo("G",4,fundo("G"),PERTO.G),passo("C",4,fundo("C"),PERTO.C)])],"Uma música inteira, com começo, estrofe leve, refrão forte e final.",{goal:1,view:GRAVE}); }
+    case 27: return fixa(santosComBaixo(),"Leia a melodia na pauta com a direita e a cifra com a nota grave na esquerda. O nome aparece depois que você acerta.",{goal:1,pauta:true,semDesenho:true});
+    case 28: return {list:[["ode",0],["maria",0],["santos",2],["jingle",7]].flatMap(([id,k],l)=>{ const t=TRILHA.find(x=>x.id===id); return melody(t).filter(c=>c.line===k).map(c=>Object.assign(c,{line:l,rotulo:"Trecho "+(l+1)+" de 4",musica:t.titulo,bar:false})); }),sub:"Quatro pedaços de músicas que você já tocou. Escute, repita e descubra quais são.",goal:1,fixa:true,ouvido:true,eco:true,toqueLivre:true};
+    default: return fixa([["Confio em Ti",["Am7","F7M","C7M","Em7"]],["Lugar Secreto",["F7M","Dm7","Am7","Em7"]],["Poderoso Deus",["C9","Am7",["F9"],["Dm7"],"G"]]].flatMap(([rot,ns],l)=>volta(l,rot,ns,n=>typeof n==="string"?passo(n,4,grave(n),COMSETIMA[n]):passo(n[0],2,grave(n[0]),COMSETIMA[n[0]]))),"Três voltas de adoração com sétimas e nonas, sem parar entre elas.",{semParar:true,goal:1});
+  }
+}
+
 function openMission(i,mao){
-  const title=document.querySelectorAll("#aba-modulos .item b")[i].textContent, list=missionSeq[i];
+  const title=missionTitle(i);
   localStorage.setItem("tecladoIvanMissao",title);window.currentMissionIdx=i;
-  // A Missão 3 é a da mão esquerda: já abre com as duas mãos.
-  beginTraining("missao",title,buildChords(list),{mao:mao||(i===2?"J":"D")}); goTo("treino");
+  const plano=missionPlan(i); beginTraining("missao",title,plano.list,Object.assign({},plano,{list:null,base:plano.list,mao:plano.fixa?plano.mao||"D":mao||plano.mao||"D"})); goTo("treino");
 }
 function goTo(aba){ document.querySelector('[data-aba="'+aba+'"]').click(); }
 
@@ -1069,24 +1211,30 @@ migrateLessons(); renderSteps();
 
 // Conclusão de missão com animação e storytelling
 window.currentMissionIdx=window.currentMissionIdx||0;
-const missionStory=[["Você aprendeu os 4 acordes que sustentam a maior parte dos louvores, C, Am, F e G, com a mão direita nos dedos 1, 3 e 5.", "Agora que a mão sabe onde pousar, a Missão 2 mostra o mapa inteiro do teclado, para você nunca mais se perder procurando uma nota."], ["Você aprendeu a se localizar no teclado pelos grupos de teclas pretas e a achar qualquer Dó.", "Com o mapa na cabeça, a Missão 3 traz a mão esquerda com a nota grave, que é o chão sobre o qual o louvor se apoia."], ["Você aprendeu a fundamental na mão esquerda junto com o acorde da direita, as duas mãos trabalhando juntas.", "Agora a Missão 4 coloca isso no tempo, trocando de acorde sem parar a contagem, como acontece na música de verdade."], ["Você aprendeu a trocar de acorde no tempo 1, mantendo o ritmo vivo.", "Com ritmo firme, a Missão 5 vira música de verdade, com Deus Me Ama girando nos acordes que você já domina."], ["Você tocou uma música inteira com poucos acordes e sentiu os graus 1 e 4 conversando.", "A Missão 6 amplia para a volta completa de Poderoso Deus, com os 4 acordes da Missão 1 em forma de louvor."], ["Você fechou a primeira volta completa de louvor, graus 1, 6, 4 e 5, a volta mais usada da música gospel.", "A Missão 7 completa o campo harmônico de Dó maior com Dm e Em, abrindo dezenas de músicas novas."], ["Você aprendeu Dm e Em e completou os acordes de Dó maior, tudo em teclas brancas.", "A Missão 8 muda de tom pela primeira vez, para Sol maior, onde aparece a primeira tecla preta, o Fá sustenido."], ["Você entrou no tom de Sol, com G, C, D e Em, e a mão aprendeu a conviver com tecla preta.", "A Missão 9 transforma acorde solto em acompanhamento, com respiração e dinâmica, do jeito que se toca para alguém cantar."], ["Você aprendeu a acompanhar com leveza, acorde no tempo 1 e repetição suave no tempo 3.", "A Missão 10 junta melodia e acorde, para a mão direita cantar a música enquanto acompanha."], ["Você tocou melodia com harmonia junta, como em Noite Feliz e Porque Ele Vive.", "A Missão 11 tira o desenho de apoio e ensina a ler a cifra direto, que é como as músicas chegam até você."], ["Você aprendeu a ler cifra e tocar sem depender do desenho das teclas.", "A Missão 12 é o destino do módulo inicial: tocar em família, acompanhando quem canta, escolhendo o tom para a voz."], ["Você tocou três músicas seguidas acompanhando quem canta. O módulo inicial está cumprido.", "O módulo intermediário começa com inversões, para trocar de acorde sem saltar a mão, com som mais bonito e ligado."], ["Você aprendeu inversões, trocando de acorde com a mão quase parada.", "Agora vêm os acordes de adoração, com sétima e suspensos, o som característico do louvor contemporâneo."], ["Você aprendeu o som da adoração, C7M, Am7, F7M e Gsus, com a mão em quatro notas.", "A próxima missão transforma esses acordes em dedilhado, o acompanhamento que embala a música."], ["Você aprendeu dedilhado simples, quebrando o acorde em arpejo com a mão direita.", "Agora o campo harmônico em vários tons, para entender por que os acordes se encaixam e prever a próxima troca."], ["Você entendeu os graus 1, 4, 5 e 6 em Dó, Sol, Ré e Lá maior.", "Com isso, a transposição fica fácil: mudar a música de tom para caber na voz de quem canta em casa."], ["Você aprendeu a transpor, subindo e descendo todos os acordes juntos.", "A próxima missão cuida do ritmo do acompanhamento, balada, pop e adoração lenta."], ["Você aprendeu os ritmos principais do louvor no acompanhamento.", "Agora o baixo andando, com a mão esquerda ligando um acorde ao outro com fundamental e quinta."], ["Você aprendeu o baixo andando e a mão esquerda ganhou movimento.", "A próxima missão treina leitura e ouvido juntos, para tirar a volta de acordes de uma música nova."], ["Você aprendeu a tirar voltas de ouvido, reconhecendo a função de cada grau.", "Agora o repertório intermediário, com Oceanos, Lugar Secreto e Bondade de Deus em dedilhado."], ["Você tocou repertório intermediário com dedilhado e dinâmica.", "A última missão do módulo é acompanhar sem cifra, de memória, variando a intensidade como quem conta uma história."], ["Você acompanhou sem cifra, de memória. O módulo intermediário está cumprido.", "O módulo avançado abre a harmonia estendida, com nonas e cores novas para os acordes que você já conhece."], ["Você aprendeu acordes estendidos, com nona e décima primeira colorindo a harmonia.", "Agora passagens e baixos invertidos, ligando acordes com condução de vozes elegante."], ["Você aprendeu passagens e baixos que conduzem a música com suavidade.", "A próxima missão é o empréstimo modal, acordes de fora do campo usados com intenção e emoção."], ["Você aprendeu o empréstimo modal e o efeito que ele causa na música.", "Agora o improviso, preenchendo os espaços entre as frases do canto sem atropelar quem canta."], ["Você aprendeu a improvisar preenchimentos com a escala do acorde.", "A próxima missão junta tudo em arranjo próprio, com introdução, dinâmica e final pensados por você."], ["Você montou um arranjo próprio, do começo ao fim.", "Agora a leitura avançada, partitura e cifra ao mesmo tempo, com ritmo preciso."], ["Você aprendeu leitura avançada, unindo partitura, cifra e ritmo.", "A próxima missão é tirar uma música nova completa de ouvido, tom, acordes e melodia."], ["Você tirou uma música completa de ouvido, com análise harmônica.", "A última missão é o repertório avançado, com a harmonia completa das suas referências."], ["Você tocou repertório avançado com harmonia completa. A trilha inteira está cumprida, Ivan.", "Daqui em diante é repertório e liberdade: escolha músicas na aba Músicas, revisite missões e toque em família. Eu continuo aqui como seu professor."]];
+const missionStory=[["Você aprendeu os 4 acordes que sustentam a maior parte dos louvores, C, Am, F e G, com a mão direita nos dedos 1, 3 e 5.", "Agora que a mão sabe onde pousar, a Missão 2 mostra o mapa inteiro do teclado, para você nunca mais se perder procurando uma nota."], ["Você aprendeu a se localizar no teclado pelos grupos de teclas pretas e a achar qualquer Dó.", "Com o mapa na cabeça, a Missão 3 traz a mão esquerda com a nota grave, que é o chão sobre o qual o louvor se apoia."], ["Você aprendeu a fundamental na mão esquerda junto com o acorde da direita, as duas mãos trabalhando juntas.", "Agora a Missão 4 coloca isso no tempo, trocando de acorde sem parar a contagem, como acontece na música de verdade."], ["Você aprendeu a trocar de acorde no tempo 1, mantendo o ritmo vivo.", "Com ritmo firme, a Missão 5 vira música de verdade, com Deus Me Ama girando nos acordes que você já domina."], ["Você tocou uma música inteira com poucos acordes e sentiu os graus 1 e 4 conversando.", "A Missão 6 amplia para a volta completa de Poderoso Deus, com os 4 acordes da Missão 1 em forma de louvor."], ["Você fechou a primeira volta completa de louvor, graus 1, 6, 4 e 5, a volta mais usada da música gospel.", "A Missão 7 completa o campo harmônico de Dó maior com Dm e Em, abrindo dezenas de músicas novas."], ["Você aprendeu Dm e Em e completou os acordes de Dó maior, tudo em teclas brancas.", "A Missão 8 muda de tom pela primeira vez, para Sol maior, onde aparece a primeira tecla preta, o Fá sustenido."], ["Você entrou no tom de Sol, com G, C, D e Em, e a mão aprendeu a conviver com tecla preta.", "A Missão 9 transforma acorde solto em acompanhamento, com respiração e dinâmica, do jeito que se toca para alguém cantar."], ["Você aprendeu a acompanhar com leveza, acorde no tempo 1 e repetição suave no tempo 3.", "A Missão 10 junta a melodia na direita com a nota grave na esquerda."], ["Você tocou uma música com melodia e baixo, uma mão para cada parte.", "A Missão 11 tira o desenho de apoio e ensina a ler a cifra direto, que é como as músicas chegam até você."], ["Você aprendeu a ler cifra e tocar sem depender do desenho das teclas.", "A Missão 12 é o destino do módulo inicial: tocar em família, acompanhando quem canta, escolhendo o tom para a voz."], ["Você tocou três músicas seguidas acompanhando quem canta. O módulo inicial está cumprido.", "O módulo intermediário começa com inversões, para trocar de acorde sem saltar a mão, com som mais bonito e ligado."], ["Você aprendeu inversões, trocando de acorde com a mão quase parada.", "Agora vêm os acordes de adoração, com sétima e suspensos, o som característico do louvor contemporâneo."], ["Você aprendeu o som da adoração, C7M, Am7, F7M e Gsus, com a mão em quatro notas.", "A próxima missão transforma esses acordes em dedilhado, o acompanhamento que embala a música."], ["Você aprendeu dedilhado simples, quebrando o acorde em arpejo com a mão direita.", "Agora o campo harmônico em vários tons, para entender por que os acordes se encaixam e prever a próxima troca."], ["Você tocou os graus 1, 4 e 5 em quatro tons, com o mesmo caminho da mão.", "Com isso, a transposição fica fácil: mudar a música de tom para caber na voz de quem canta em casa."], ["Você aprendeu a transpor, subindo e descendo todos os acordes juntos.", "A próxima missão cuida do ritmo do acompanhamento, balada, pop e adoração lenta."], ["Você tocou o mesmo acompanhamento com um, dois e quatro toques por compasso.", "Agora a mão esquerda ganha movimento, com fundamental e quinta."], ["A mão esquerda alternou fundamental e quinta enquanto a direita segurou o acorde.", "A próxima missão é de ouvido: reconhecer os acordes sem ver o nome."], ["Você reconheceu acordes só pelo som.", "Agora o repertório intermediário, com Oceanos, Lugar Secreto e Bondade de Deus em dedilhado."], ["Você tocou repertório intermediário com dedilhado e dinâmica.", "A última missão do módulo é acompanhar sem cifra, de memória."], ["Você acompanhou sem cifra, de memória. O módulo intermediário está cumprido.", "O módulo avançado abre a harmonia estendida, com nonas e cores novas para os acordes que você já conhece."], ["Você aprendeu acordes com nona, que deixam a harmonia mais aberta.", "Agora passagens e baixos invertidos, ligando acordes com condução de vozes elegante."], ["Você aprendeu passagens e baixos que conduzem a música com suavidade.", "A próxima missão é o empréstimo modal, acordes de fora do campo usados com intenção e emoção."], ["Você aprendeu o empréstimo modal e o efeito que ele causa na música.", "Agora o improviso, preenchendo os espaços entre as frases do canto sem atropelar quem canta."], ["Você aprendeu a improvisar preenchimentos com a escala do acorde.", "A próxima missão junta tudo em um arranjo com introdução, estrofe, refrão e final."], ["Você tocou um arranjo completo, do começo ao fim.", "Agora a leitura avançada, partitura e cifra ao mesmo tempo, com ritmo preciso."], ["Você aprendeu leitura avançada, unindo partitura, cifra e ritmo.", "A próxima missão é repetir melodias só de ouvido."], ["Você repetiu melodias inteiras sem ver nenhuma nota.", "A última missão é o repertório avançado, com a harmonia completa das suas referências."], ["Você tocou repertório avançado com harmonia completa. A trilha inteira está cumprida, Ivan.", "Daqui em diante é repertório e liberdade: escolha músicas na aba Músicas, revisite missões e toque em família. Eu continuo aqui como seu professor."]];
 // ---------- Frase difícil e revisão do dia ----------
 const hoje = () => new Date().toLocaleDateString("sv");
 const sameSpot = (a,b) => a.id===b.id && a.mao===b.mao && a.linha===b.linha && String(a.troca)===String(b.troca);
 // A frase, ou a troca de acordes, com mais tropeços. Um erro só não pede treino.
 function hardSpot(){
-  const mel=!!chords[0].finger, soma={};
+  if(training.ouvido) return null;
+  const mel=!!chords[0].finger||!!chords[0].bloco, soma={};
   Object.entries(mission.erros).forEach(([i,n])=>{ const k=mel?chords[i].line||0:+i; soma[k]=(soma[k]||0)+n; });
   const [k,n]=Object.entries(soma).sort((a,b)=>b[1]-a[1])[0]||[0,0]; if(n<2) return null;
+  if(mel&&training.kind==="missao") return new Set(chords.map(c=>c.line||0)).size>1?{id:"m"+(window.currentMissionIdx||0),mao:"D",linha:+k}:null;
   if(mel) return training.kind==="passo"&&new Set(chords.map(c=>c.line||0)).size>1 ? {id:TRILHA[training.idx].id,mao:training.mao,linha:+k} : null;
   const de=chords[(+k-1+chords.length)%chords.length].name, para=chords[k].name; return de===para?null:{id:"acordes",mao:training.mao,troca:[de,para]};
 }
 function remember(it){ profile.revisar=[Object.assign({},it,{dia:hoje(),firmes:0}),...(profile.revisar||[]).filter(x=>!sameSpot(x,it))].slice(0,12); saveProfile(); }
+const spotOwner = it => /^m\d+$/.test(it.id)?missionTitle(+it.id.slice(1)):(TRILHA.find(x=>x.id===it.id)||{}).titulo;
+const missionTitle = i => document.querySelectorAll("#aba-modulos .item b")[i].textContent;
 const spotName = it => it.troca?"a troca de "+it.troca[0]+" para "+it.troca[1]:"a frase "+(it.linha+1);
 // Só aquele pedaço, mais devagar. Duas voltas limpas seguidas e ele está firme.
 function openSpot(it,extra){
-  const t=TRILHA.find(x=>x.id===it.id), list=it.troca?buildChords(it.troca):melody(t).filter(c=>c.line===it.linha).map(c=>Object.assign({},c,{line:0}));
-  beginTraining("trecho",it.troca?"De "+it.troca[0]+" para "+it.troca[1]:t.titulo+", frase "+(it.linha+1),list,Object.assign({item:it,mao:it.mao,lento:1.25,limpas:0,voltas:0,compasso:t&&t.compasso||4,
+  const mi=/^m\d+$/.test(it.id)?+it.id.slice(1):null, plano=mi!=null?missionPlan(mi):null, t=TRILHA.find(x=>x.id===it.id);
+  const list=it.troca?buildChords(it.troca):(plano?plano.list:melody(t)).filter(c=>(c.line||0)===it.linha).map(c=>Object.assign({},c,{line:0}));
+  if(plano) extra=Object.assign({},plano,{list:null,base:list,goal:2,semParar:false,memoria:false,semDesenho:false,pauta:false},extra);
+  beginTraining("trecho",it.troca?"De "+it.troca[0]+" para "+it.troca[1]:spotOwner(it)+", frase "+(it.linha+1),list,Object.assign({item:it,mao:it.mao,lento:1.25,limpas:0,voltas:0,compasso:t&&t.compasso||4,
     sub:"Só este pedaço, mais devagar, com "+({D:"a mão direita",E:"a mão esquerda",J:"as duas mãos"})[it.mao]+". Duas voltas limpas e ele está firme."},extra)); goTo("treino");
 }
 function spotRound(){
@@ -1099,14 +1247,16 @@ function spotRound(){
   finishedTurn=null; clearTimeout(pauseTimer); sayWhenQuiet(last?FALAS.revisaoFim:firm?FALAS.trechoFirme:FALAS.trechoDepois,900);
 }
 // O que pediu atenção em outro dia abre a aula seguinte, no máximo três pedaços.
-const dueSpots = () => (profile.revisar||[]).filter(x=>x.dia<hoje()&&(x.troca||TRILHA.some(t=>t.id===x.id))).sort((a,b)=>a.dia<b.dia?-1:1).slice(0,3);
-function openReview(list){ const [it,...fila]=list; openSpot(it,{fila,primeiro:true}); $("trainTitle").textContent="Revisão do dia"; const t=TRILHA.find(x=>x.id===it.id); training.sub="Começa com "+spotName(it)+(it.troca?"":" de "+t.titulo)+". Depois vem a lição de hoje."; showSub(); setState("pronto"); }
+const dueSpots = () => (profile.revisar||[]).filter(x=>x.dia<hoje()&&(x.troca||spotOwner(x))).sort((a,b)=>a.dia<b.dia?-1:1).slice(0,3);
+function openReview(list){ const [it,...fila]=list; openSpot(it,{fila,primeiro:true}); $("trainTitle").textContent="Revisão do dia"; training.sub="Começa com "+spotName(it)+(it.troca?"":" de "+spotOwner(it))+". Depois vem a lição de hoje."; showSub(); setState("pronto"); }
 function tell(story){ $("historia").innerHTML=story.map(t=>"<p>"+t+"</p>").join(""); setState("concluida"); setLine(""); }
 // Fim de uma passada sem parar.
 function finishRun({hits,total}){
-  const good=hits/total>=.7, it=hardSpot(); if(it) remember(it); offer=counts()?it:null;
-  const story=["Você foi até o fim sem parar, com "+hits+" de "+total+(chords[0].finger?" notas":" acordes")+" no tempo."];
+  const good=hits/total>=.7, it=hardSpot(), forca=forceText(); if(it) remember(it); offer=counts()?it:null;
+  const story=["Você foi até o fim sem parar, com "+hits+" de "+total+(chords.every(c=>c.finger)?" notas":chords.some(c=>c.bloco&&(c.finger||c.beats<4))?" toques":" acordes")+" no tempo."];
   if(offer) story.push("O que mais pediu atenção foi "+spotName(offer)+".");
+  if(forca) story.push(forca);
+  if(good&&!offer&&training.kind==="missao") story.push(missionStory[window.currentMissionIdx||0][1]);
   if(!counts()){ setState("fim"); sheetDone=true; setLine(story[0],"prof"); mission=newMission(); return; }
   window.missionRounds=0; if(good) markDone(); mission=newMission(); tell(story); sayWhenQuiet(good?FALAS.semPararBoa:FALAS.semPararRepetir,900);
 }
@@ -1138,6 +1288,8 @@ function missionRoundDone(){
     story=missionStory[idx]||["Você concluiu esta missão.","Vamos para a próxima."];
   }
   // Se um pedaço travou, treinar só ele vem antes de seguir.
+  const forca=forceText(); if(forca) story=[story[0],forca,story[1]];
+  if(training.eco) story=[story[0],"Eram trechos de "+[...new Set(chords.map(c=>c.musica))].join(", ").replace(/, ([^,]*)$/," e $1")+".",story[1]];
   if(offer) story=[story[0],spotName(offer).replace(/^a/,"A")+" pediu mais atenção. Vale repetir só ela, mais devagar, antes de seguir."];
   tell(story);
   if(offer){ mission=newMission(); finishedTurn=null; clearTimeout(pauseTimer); sayWhenQuiet(FALAS.trechoOferta,900); } else missionComment();
@@ -1226,6 +1378,12 @@ const FALAS =
   "semPararRepetir": [
     "O mais importante foi não parar. Treine o pedaço difícil e tente outra vez."
   ],
+  "ouvido": [
+    "Agora sem ver o nome, Ivan. O primeiro acorde é a referência. Depois eu toco, você escuta e procura."
+  ],
+  "eco": [
+    "Eu toco um pedaço de uma música e você repete de ouvido. Não tem pressa, escute quantas vezes precisar."
+  ],
   "prepareNota": [
     "Sua vez, Ivan. Pouse a mão na primeira nota e entre depois da contagem."
   ],
@@ -1311,7 +1469,7 @@ function phrase(list,chord){
   const key=list[0]; let i=Math.floor(Math.random()*list.length);
   if(list.length>1 && i===lastPhrase[key]) i=(i+1)%list.length;
   lastPhrase[key]=i;
-  return list[i].replace("{acorde}",FALAS._acordes[chord]||chord||"");
+  return list[i].replace("{acorde}",chordWord(chord)||"");
 }
 async function voiceFile(name){
   const url="voz/"+name;
@@ -1361,13 +1519,13 @@ function sayWhenQuiet(list,wait,chord){
 }
 function studentPlayed(){
   stopVoice();
-  if(window.guidedLesson && !turn.paused) pauseTimer=setTimeout(()=>{ if(!teaching && !held.size && (step>0||turn.wrongTotal)){ turn.paused=true; professorSay(phrase(FALAS.pausa)); } },12000);
+  if(window.guidedLesson && !turn.paused && !training.ouvido) pauseTimer=setTimeout(()=>{ if(!teaching && !held.size && (step>0||turn.wrongTotal)){ turn.paused=true; professorSay(phrase(FALAS.pausa)); } },12000);
 }
 function newTurn(){ turn={gaps:[],wrong:{},wrongTotal:0,early:0,paused:false}; }
 // Um comentário por volta, com um único ajuste: erro, depois demora, depois pressa.
 function roundComment(){
   const t=finishedTurn; if(!t || !window.guidedLesson) return; finishedTurn=null; clearTimeout(pauseTimer);
-  if(chords[0].finger){ sayWhenQuiet(t.wrongTotal?FALAS.exercicioErro:t.early>1?FALAS.segurar:FALAS.exercicioBom,1300); return; }
+  if(chords[0].finger||chords[0].bloco||training.ouvido){ sayWhenQuiet(t.wrongTotal?FALAS.exercicioErro:t.early>1?FALAS.segurar:FALAS.exercicioBom,1300); return; }
   const worst=Object.entries(t.wrong).sort((a,b)=>b[1]-a[1])[0];
   const slow=[...t.gaps].sort((a,b)=>b.s-a.s)[0], mid=t.gaps.map(g=>g.s).sort((a,b)=>a-b)[Math.floor(t.gaps.length/2)];
   const mark=worst?worst[0]:slow&&slow.s>beatMs()*4*1.35/1000?slow.name:null; circled=mark?chords.findIndex(c=>c.name===mark):-1; renderSeq();
@@ -1414,9 +1572,10 @@ function runDemo(done,lesson){
   tick();
 }
 if(!voiceOn)$("voiceBtn").textContent="Voz do professor: desligada";
-const canFlow = () => flowOn && ["passo","missao","musica"].includes(training.kind);
-const opening = () => training.kind==="trecho"?(training.primeiro?FALAS.revisao:FALAS.trecho):canFlow()?FALAS.semParar:training.mao==="D"?FALAS.abertura:FALAS[(training.mao==="E"?"esquerda":"juntas")+(chords[0].finger?"Melodia":"Acorde")];
+const canFlow = () => (flowOn||training.semParar) && !training.ouvido && ["passo","missao","musica"].includes(training.kind);
+const opening = () => training.kind==="trecho"?(training.primeiro?FALAS.revisao:FALAS.trecho):training.ouvido?(training.eco?FALAS.eco:FALAS.ouvido):canFlow()?FALAS.semParar:training.mao==="D"?FALAS.abertura:FALAS[(training.mao==="E"?"esquerda":"juntas")+(chords[0].finger?"Melodia":"Acorde")];
 async function demoLesson(){
+  if(training.ouvido) return startGuidedLesson();
   stopLesson(); const id=lessonId; window.guidedLesson=true; studentTurn(); teaching=true;
   await professorSay(phrase(opening())); if(id!==lessonId) return;
   runDemo(()=>professorSay(phrase(FALAS.suaVez)),id);
@@ -1431,11 +1590,12 @@ $("voiceBtn").onclick=()=>{
 async function startGuidedLesson(){
   stopLesson();const id=lessonId;window.guidedLesson=true;mission=newMission();setState("aula");studentTurn();teaching=true;
   await professorSay(phrase(opening()));if(id!==lessonId)return;
+  if(training.ouvido){ studentTurn(); earTurn(300); return; }
   runDemo(()=>countIn(true),id);
 }
 // Contagem só com clique e número na tela: precisa cair exatamente no tempo.
 async function countIn(speak){
-  if(!speak)stopLesson(); const id=lessonId; window.guidedLesson=true; setState("aula"); studentTurn(); teaching=true;
+  if(!speak)stopLesson(); const id=lessonId; window.guidedLesson=true; if(training.ouvido){ setState("aula"); studentTurn(); renderSeq(); earTurn(300); return; } setState("aula"); studentTurn(); teaching=true;
   if(speak){await professorSay(phrase(chords[0].finger?FALAS.prepareNota:FALAS.prepare));if(id!==lessonId)return;}
   let c=1;const beat=beatMs();
   const count=()=>{
