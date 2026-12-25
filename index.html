@@ -306,7 +306,7 @@ let press = null, tapped = false, lastPressAt = 0;
 let keepTime = localStorage.getItem("tecladoIvanSegurar")!=="off";
 const beatsOf = c => c.finger ? (c.beats||1) : 4;
 // Folga para levantar a mão: o acorde vale no tempo 3, a nota longa um pouco antes do fim.
-const beatsNeeded = c => { const d=beatsOf(c); return !c.finger ? 3 : d<=1 ? d*.6 : d-.4; };
+const beatsNeeded = c => { const d=beatsOf(c); return !c.finger ? 3 : d<1 ? d*.35 : d===1 ? .6 : d-.4; };
 const beatsText = d => d===.5 ? "meio tempo" : d===1.5 ? "1 tempo e meio" : d===1 ? "1 tempo" : d+" tempos";
 const spoken = c => c.finger ? c.name : "o "+(FALAS._acordes[c.name]||c.name);
 function cancelPress(){ if(press){ clearTimeout(press.timer); press=null; } tapped=false; }
@@ -771,15 +771,18 @@ const TRILHA=[
  {titulo:"Au clair de la lune",quem:"Canção francesa",sub:"Três notas, dedos 1, 2 e 3. Segure cada tecla até o traço encher.",
   notas:"C1 C1 C1 D1 E2 D2/C1 E1 D1 D1 C4/C1 C1 C1 D1 E2 D2/C1 E1 D1 D1 C4/D1 D1 D1 D1 E2 E2/E1 E1 D1 D1 C4/C1 C1 C1 D1 E2 D2/C1 E1 D1 D1 C4",
   fim:"Você tocou uma música inteira com três dedos, segurando cada nota pelo tempo certo."},
- {titulo:"Ode à Alegria",quem:"Beethoven",sub:"Cinco notas vizinhas, um dedo para cada tecla. A mão não sai do lugar.",
-  notas:"E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 E1.5 D0.5 D2/E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 D1.5 C0.5 C2",
+ {titulo:"Ode à Alegria",quem:"Beethoven",sub:"Cinco notas vizinhas, em ritmo simples. A mão não sai do lugar.",
+  notas:"E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 E1 D1 D2/E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 D1 C1 C2",
   fim:"Os cinco dedos trabalharam, inclusive o 4, que é o mais preso. Essa melodia também é cantada como hino."},
  {titulo:"Quando os Santos Vão Marchando",quem:"Gospel tradicional",sub:"As mesmas cinco notas, agora com pequenos saltos.",antes:3,
   notas:"C1 E1 F1 G4+1/C1 E1 F1 G4+1/C1 E1 F1 G2 E2/C2 E2 D4+1/E1 E1 D1 C3 C1/E2 G1 G1 G1 F3+2/E1 F1 G2 E2/C2 D2 C4",
   fim:"Seu primeiro gospel completo. Os saltos de Dó para Mi já preparam a mão para os acordes."},
  {titulo:"Brilha, Brilha",quem:"Canção tradicional",sub:"Seis notas. O dedo 5 se estica até o Lá e volta para o Sol.",
   notas:"C1 C1 G1 G1 A1 A1 G2/F1 F1 E1 E1 D1 D1 C2/G1 G1 F1 F1 E1 E1 D2/G1 G1 F1 F1 E1 E1 D2/C1 C1 G1 G1 A1 A1 G2/F1 F1 E1 E1 D1 D1 C2",
-  fim:"A mão aprendeu a se abrir sem perder o lugar. Agora três dedos vão tocar juntos."},
+  fim:"A mão aprendeu a se abrir sem perder o lugar. Agora você já pode mexer no ritmo de uma música conhecida."},
+ {titulo:"Ode à Alegria, ritmo original",quem:"Beethoven",sub:"As mesmas notas da lição 2. No fim da frase, uma nota longa e uma bem curta.",
+  notas:"E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 E1.5 D0.5 D2/E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 D1.5 C0.5 C2",
+  fim:"Você tocou meio tempo sem correr. A melodia está pronta, e agora três dedos vão tocar juntos."},
  {titulo:"Dois acordes",quem:"Que Amor É Esse, Luma Elpidio",sub:"Só G e C, quatro tempos em cada um.",acordes:["G","C"],goal:4,
   fim:"Dois acordes já acompanham uma música. Falta só mais um para abrir muitas outras."},
  {titulo:"Três acordes",quem:"Porque Ele Vive, Harpa Cristã",sub:"C, F e G. Com eles você acompanha boa parte dos hinos.",acordes:["C","F","G"],goal:3,
@@ -791,7 +794,7 @@ const chordMap={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G:[7,11,2],Dm:[2,5,9],Em:[4,7,11]
 const busca=document.getElementById("buscaMusica");
 let menuSong=null;
 const TRILHA_CIFRA = i => TRILHA[i].acordes;
-const TRILHA_ITENS = () => TRILHA.map((t,i)=>'<div class="item musica-item" data-passo="'+i+'"><span><b>'+t.titulo+'</b><small>'+t.quem+'</small></span><span>'+(t.acordes?t.acordes.join(", "):i<1?"3 notas":i<3?"5 notas":"6 notas")+'</span></div>').join("");
+const TRILHA_ITENS = () => TRILHA.map((t,i)=>'<div class="item musica-item" data-passo="'+i+'"><span><b>'+t.titulo+'</b><small>'+t.quem+'</small></span><span>'+(t.acordes?t.acordes.join(", "):new Set(t.notas.match(/[A-G]/g)).size+" notas")+'</span></div>').join("");
 const isOpen = list => list.every(c=>chordMap[c]);
 function openSongMenu(title,artist,list,passo){
   menuSong={title,artist,list,passo};
