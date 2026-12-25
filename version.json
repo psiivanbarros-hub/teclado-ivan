@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "name": "Teclado do Ivan",
-  "notes": "Painel MIDI compacto e clean, igual ao de login."
+  "notes": "Abas Treino, Modulos, Musicas e Progresso na parte de baixo do app."
 }

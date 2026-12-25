@@ -73,13 +73,22 @@
   .chat-row input{flex:1;min-width:220px;background:#f1e7d2;color:#33291a;border:1px solid #e3d3a8;border-radius:12px;padding:13px;font-size:17px}
   .chat-note{color:#6e604a;font-size:15px;line-height:1.5}
   @media(max-width:640px){.keyboard{height:190px}.white .label{font-size:10px}.target{font-size:52px}}
-</style>
+.aba{display:none}.aba.ativa{display:block}
+.modulo,.musica{background:#fbf6ea;border:1px solid #ddc99e;border-radius:16px;padding:16px;margin:12px 0}
+.modulo h2,.musica h3{margin:0 0 6px;color:#4a3a1a}
+.nivel{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9a7b2d}
+.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #e8dcc0}
+.estado{font-weight:800;color:#1e8a57;white-space:nowrap}.estado.bloqueado{color:#a08c5f}
+nav.abas{position:fixed;left:0;right:0;bottom:0;background:#fbf6ea;border-top:1px solid #ddc99e;display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:50}
+nav.abas button{background:none;border:0;color:#6b5a33;font-weight:800;font-size:14px;padding:8px 10px;border-radius:12px;cursor:pointer}
+nav.abas button.ativa{background:#d9ae55;color:#2f2408}
+body{padding-bottom:84px}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 18 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 19 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -96,7 +105,7 @@
   </div>
   <div class="chat-panel" id="loginPanel" style="margin:12px 0">
       <p class="chat-title" style="font-size:20px">Seu progresso e o professor Gemini</p>
-      <p class="chat-note" id="loginNote">Entre uma vez para sincronizar seu progresso entre Mac, iPad e celular e liberar o professor Gemini no chatzinho. Na primeira vez, toque em Criar minha conta.</p>
+      <p class="chat-note" id="loginNote">Entre uma vez para sincronizar seu progresso entre Mac, iPad e celular e liberar o professor Gemini no chat do professor. Na primeira vez, toque em Criar minha conta.</p>
       <div class="chat-row" id="loginRow">
         <input id="loginEmail" type="email" value="psi.ivanbarros@gmail.com" autocomplete="email">
         <input id="loginPass" type="password" placeholder="Sua senha do app" autocomplete="current-password">
@@ -105,6 +114,7 @@
         <button class="secondary" id="resetPassBtn">Esqueci minha senha</button>
       </div>
     </div>
+  <section class="aba ativa" id="aba-treino">
     <h1>Missão 1, os 4 acordes do louvor</h1>
   <p style="margin:4px 0 10px">Casio ligado pelo cabo no hub, no Chrome do Mac.</p>
   <button id="connect">Conectar o teclado</button>
@@ -148,7 +158,7 @@
       </div>
     </div>
     <div class="chat-panel">
-      <p class="chat-title">Chatzinho do professor</p>
+      <p class="chat-title">Chat do professor</p>
       <p class="chat-note">Pergunta aqui sem sair do treino. Eu respondo na hora com base no acorde que está na tela. Se for uma dúvida maior, o botão de copiar monta a pergunta com o contexto para você colar na conversa com o Muse.</p>
       <div class="chat-log" id="chatLog"></div>
       <div class="chips">
@@ -185,7 +195,49 @@
   </div>
 
   <p class="small">Faça a volta C, Am, F, G devagar, contando 1, 2, 3, 4 em cada acorde. O GarageBand pode continuar aberto para você ouvir o piano pelo Mac.</p>
+  </section>
+  <section class="aba" id="aba-modulos">
+    <h1>Módulos</h1>
+    <p>Do básico ao avançado, teoria e prática juntas. Cada missão libera a próxima quando o MIDI mostra que você dominou a atual.</p>
+    <div class="modulo"><div class="nivel">Módulo inicial · fundamentos do louvor</div><h2>Tocar os acordes base</h2>
+      <div class="item"><span><b>Missão 1.</b> Os 4 acordes do louvor, C, Am, F e G, mão direita</span><span class="estado">Você está aqui</span></div>
+      <div class="item"><span><b>Missão 2.</b> Mapa do teclado e posição das duas mãos</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span><b>Missão 3.</b> Mão esquerda com a nota grave de cada acorde</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span><b>Missão 4.</b> Ritmo e contagem, trocar de acorde sem parar</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span><b>Missão 5.</b> Primeira música gospel completa, versão simples</span><span class="estado bloqueado">Bloqueada</span></div></div>
+    <div class="modulo"><div class="nivel">Módulo intermediário · tocar em família</div><h2>Acompanhar quem canta</h2>
+      <div class="item"><span>Inversões e trocas suaves entre acordes</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Acordes de adoração, C7M, Am7, F7M e Gsus</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Padrões de acompanhamento e dedilhado simples</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Campo harmônico e transposição para a voz de quem canta</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Leitura de cifra e repertório gospel por nível</span><span class="estado bloqueado">Bloqueada</span></div></div>
+    <div class="modulo"><div class="nivel">Módulo avançado · tocar com liberdade</div><h2>Harmonia e autonomia</h2>
+      <div class="item"><span>Acordes estendidos, passagens e baixos invertidos</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Improviso, preenchimentos, dinâmica e silêncio</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Leitura, ouvido e tirar música de ouvido</span><span class="estado bloqueado">Bloqueada</span></div>
+      <div class="item"><span>Arranjo próprio para tocar em casa</span><span class="estado bloqueado">Bloqueada</span></div></div>
+  </section>
+  <section class="aba" id="aba-musicas">
+    <h1>Músicas</h1>
+    <p>Repertório para tocar em família, do nível inicial ao avançado. Cada música entra no app quando o módulo dela abrir.</p>
+    <div class="musica"><div class="nivel">Nível inicial</div><h3>Noite Feliz</h3><p>Acordes C, F e G. A primeira música inteira, com a melodia nota por nota.</p><span class="estado">Em preparação</span></div>
+    <div class="musica"><div class="nivel">Nível inicial</div><h3>Consagração</h3><p>Versão simples com os 4 acordes da Missão 1.</p><span class="estado bloqueado">Depois da Missão 1</span></div>
+    <div class="musica"><div class="nivel">Nível intermediário</div><h3>Águas Purificadoras · Diante do Trono</h3><p>Acompanhamento com inversões e dedilhado.</p><span class="estado bloqueado">Módulo intermediário</span></div>
+    <div class="musica"><div class="nivel">Nível intermediário</div><h3>Quero Conhecer Jesus</h3><p>Acordes de adoração e transposição para acompanhar a voz.</p><span class="estado bloqueado">Módulo intermediário</span></div>
+    <div class="musica"><div class="nivel">Nível avançado</div><h3>Confio em Ti · Davi Sacer</h3><p>Harmonia completa, passagens e arranjo próprio.</p><span class="estado bloqueado">Módulo avançado</span></div>
+    <div class="musica"><div class="nivel">Nível avançado</div><h3>Meu Coração Queima por Ti · Get Worship</h3><p>Dinâmica, preenchimentos e liberdade no acompanhamento.</p><span class="estado bloqueado">Módulo avançado</span></div>
+  </section>
+  <section class="aba" id="aba-progresso">
+    <h1>Progresso</h1>
+    <div class="modulo"><h2>Seu caminho até aqui</h2>
+      <div class="item"><span>Voltas completas da Missão 1</span><span class="estado" id="progVoltas">0</span></div>
+      <div class="item"><span>Pontos</span><span class="estado" id="progPontos">0</span></div>
+      <div class="item"><span>Módulo atual</span><span class="estado">Inicial</span></div>
+      <div class="item"><span>Missão atual</span><span class="estado">Missão 1</span></div>
+      <p class="small">O progresso sincroniza com sua conta e aparece igual no Mac, no iPad e no celular.</p></div>
+  </section>
 </main>
+<nav class="abas"><button data-aba="treino" class="ativa">Treino</button><button data-aba="modulos">Módulos</button><button data-aba="musicas">Músicas</button><button data-aba="progresso">Progresso</button></nav>
 <script>
 const chords = [
   {name:"C", label:"Dó maior", notes:"Dó, Mi, Sol", pcs:[0,4,7]},
@@ -526,6 +578,12 @@ $("updateNow").onclick=async()=>{
   if(reg && reg.waiting){ reg.waiting.postMessage("SKIP_WAITING"); }
   else location.reload();
 };
+document.querySelectorAll("nav.abas button").forEach(b=>{b.onclick=()=>{
+  document.querySelectorAll("nav.abas button").forEach(x=>x.classList.toggle("ativa",x===b));
+  document.querySelectorAll(".aba").forEach(s=>s.classList.toggle("ativa",s.id==="aba-"+b.dataset.aba));
+  if(b.dataset.aba==="progresso"){const v=Number(localStorage.getItem("tecladoIvanVoltas")||0);document.getElementById("progVoltas").textContent=v;document.getElementById("progPontos").textContent=v*10;}
+  window.scrollTo({top:0});
+};});
 </script>
 </body>
 </html>
