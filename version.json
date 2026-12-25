@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 21,
   "name": "Teclado do Ivan",
-  "notes": "Abas Professor e Teoria, tela otimizada para iPad."
+  "notes": "Tela otimizada para macOS, largura maior e abas em formato de Dock."
 }
