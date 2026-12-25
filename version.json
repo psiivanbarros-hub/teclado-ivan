@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 39,
   "name": "Teclado do Ivan",
-  "notes": "Cinco musicas sem cifra trocadas por musicas conferidas no cifras.com.br."
+  "notes": "Confirmacao visual de acerto por 1 segundo antes da transicao."
 }
