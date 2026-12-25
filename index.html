@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teclado do Ivan, app de treino</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#c9973f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101a2e;color:#f7f1df}
+  main{max-width:900px;margin:0 auto;padding:28px 20px 44px}
+  .kicker{letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:#e8c476;font-weight:700}
+  h1{font-size:36px;line-height:1.08;margin:8px 0 10px}
+  p{line-height:1.55;color:#e9e2cf}
+  button{background:#e8c476;color:#18263f;border:0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:800;cursor:pointer}
+  button.secondary{background:#24365a;color:#f7f1df}
+  .card{background:#18263f;border:1px solid #2c4062;border-radius:18px;padding:20px;margin:16px 0}
+  .status{font-weight:700}
+  .target{font-size:64px;font-weight:900;line-height:1;margin:8px 0}
+  .notes{font-size:22px;color:#e8c476;font-weight:700}
+  .now{font-size:24px;min-height:34px}
+  .seq{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .step{flex:1;min-width:110px;text-align:center;background:#24365a;border-radius:14px;padding:14px;font-size:24px;font-weight:900;opacity:.55}
+  .step.active{outline:3px solid #e8c476;opacity:1}
+  .step.done{background:#1f5c46;opacity:1}
+  .score{font-size:20px;font-weight:800}
+  .small{font-size:14px;color:#c9c2ab}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin:10px 0 14px}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+  .keyboard{position:relative;height:230px;background:#0b1220;border-radius:14px;padding:10px;overflow:hidden}
+  .white-row{position:relative;display:flex;height:100%}
+  .white{position:relative;flex:1;background:linear-gradient(#ffffff,#e8e2d2);border:1px solid #9a927d;border-radius:0 0 7px 7px;color:#18263f}
+  .white .label{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;font-weight:800}
+  .white .finger{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:28px;height:28px;border-radius:50%;background:#e8c476;color:#18263f;display:none;align-items:center;justify-content:center;font-weight:900}
+  .black{position:absolute;top:10px;width:3.4%;height:132px;background:linear-gradient(#333,#050505);border-radius:0 0 6px 6px;z-index:3;transform:translateX(-50%);color:#fff}
+  .black .label{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10px;font-weight:800}
+  .key.target-key{box-shadow:inset 0 0 0 5px #2fbf71}
+  .white.target-key{background:linear-gradient(#d9ffe8,#9fe8bd)}
+  .black.target-key{background:linear-gradient(#1f5c46,#0d3526)}
+  .key.pressed-right{box-shadow:inset 0 0 0 5px #157347}
+  .white.pressed-right{background:linear-gradient(#7ee2a8,#2fbf71)}
+  .black.pressed-right{background:linear-gradient(#2fbf71,#157347)}
+  .key.pressed-wrong{box-shadow:inset 0 0 0 5px #b42318}
+  .white.pressed-wrong{background:linear-gradient(#ffd7d2,#ff8a7a)}
+  .black.pressed-wrong{background:linear-gradient(#ff8a7a,#b42318)}
+  .key.missing{animation:pulse 1s infinite alternate}
+  @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+  #feedback{font-size:19px;font-weight:700}
+  .hand-panel{display:grid;grid-template-columns:280px 1fr;gap:18px;align-items:center;background:#ffffff;border:1px solid #e3dccb;border-radius:16px;padding:16px;margin-top:16px}
+  .hand-stage{background:linear-gradient(#fff8ea,#fbf3df);border-radius:14px;padding:8px;overflow:hidden}
+  #virtualHand{width:100%;height:auto;display:block;transition:transform .45s ease}
+  .finger-shape{fill:#8b93a5;stroke:#101a2e;stroke-width:5;stroke-linejoin:round}
+  .finger-shape.active{fill:#2fbf71}
+  .palm{fill:#f2c79b;stroke:#101a2e;stroke-width:5;stroke-linejoin:round}
+  .finger-num{font-size:28px;font-weight:900;fill:#101a2e;text-anchor:middle}
+  .finger-note{font-size:20px;font-weight:900;fill:#f7f1df;text-anchor:middle}
+  .hand-title{font-size:24px;font-weight:900;margin:0 0 8px}
+  .hand-list{line-height:1.75;font-size:18px;margin:0;padding-left:22px}
+  .hand-list b{color:#7ee2a8}
+  @media(max-width:640px){.hand-panel{grid-template-columns:1fr}}
+  .chat-panel{background:#ffffff;border:1px solid #e3dccb;border-radius:16px;padding:16px;margin-top:16px}
+  .chat-title{font-size:24px;font-weight:900;margin:0 0 4px}
+  .chat-log{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto;padding:12px 2px}
+  .chat-msg{max-width:88%;padding:11px 14px;border-radius:16px;line-height:1.5;font-size:17px;white-space:pre-wrap}
+   .chat-msg.tutor{background:#eef6f0;align-self:flex-start;border-bottom-left-radius:4px}
+  .chat-msg.me{background:#2fbf71;color:#08130d;align-self:flex-end;border-bottom-right-radius:4px;font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .chip{background:#eef3ee;color:#22304a;border:1px solid #cfe0d4;border-radius:999px;padding:9px 13px;font-size:15px;font-weight:800;cursor:pointer}
+  .chat-row{display:flex;gap:10px;flex-wrap:wrap}
+  .chat-row input{flex:1;min-width:220px;background:#f7f3ea;color:#22304a;border:1px solid #3b5480;border-radius:12px;padding:13px;font-size:17px}
+  .chat-note{color:#68758c;font-size:15px;line-height:1.5}
+  @media(max-width:640px){.keyboard{height:190px}.white .label{font-size:10px}.target{font-size:52px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Teclado do Ivan · versão 6 · Casio CT-X5000</div>
+  <div id="updateBar" style="display:none;background:#eef6f0;border:1px solid #9fd8b4;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span><b>Nova versão do app disponível.</b> Toque em atualizar, sem baixar nada de novo e sem perder seu progresso.</span>
+    <button id="updateNow">Atualizar agora</button>
+  </div>
+  <div id="installBar" style="display:none;background:#fff8ea;border:1px solid #e3d3a8;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span><b>Instale o Teclado do Ivan neste computador.</b> Depois ele abre pelo ícone, igual a um programa.</span>
+    <button id="installNow">Instalar o app</button>
+  </div>
+  <h1>Missão 1, os 4 acordes do louvor</h1>
+  <p>Abra esta página no <strong>Chrome do MacBook</strong>, com o Casio ligado pelo cabo no hub. Toque em conectar e permita o acesso aos dispositivos MIDI quando o Chrome perguntar.</p>
+  <button id="connect">Conectar o teclado</button>
+  <button id="reset" class="secondary">Reiniciar a volta</button>
+
+  <div class="card">
+    <div class="status" id="status">Ainda não conectado.</div>
+    <p class="small" id="device"></p>
+  </div>
+
+  <div class="card">
+    <div>Toque agora</div>
+    <div class="target" id="target">C</div>
+    <div class="notes" id="targetNotes">Dó, Mi, Sol</div>
+    <div class="seq" id="seq"></div>
+  </div>
+
+  <div class="card">
+    <div class="legend">
+      <span><span class="dot" style="background:#9fe8bd"></span>Nota certa do acorde</span>
+      <span><span class="dot" style="background:#2fbf71"></span>Você acertou e está segurando</span>
+      <span><span class="dot" style="background:#ff8a7a"></span>Nota errada, solte essa tecla</span>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="hand-panel">
+      <div class="hand-stage">
+        <svg id="virtualHand" viewBox="0 0 360 330" role="img" aria-label="Mão direita virtual mostrando os dedos do acorde">
+          <path class="palm" d="M105 315 L105 190 Q105 145 150 140 L245 140 Q285 140 285 190 L285 315 Z"/>
+          <g id="finger1"><path class="finger-shape active" d="M112 205 Q55 190 42 132 Q38 105 62 100 Q88 95 105 132 L128 180 Z"/><text class="finger-num" x="76" y="150">1</text><text class="finger-note" x="76" y="82" id="handNote1">Dó</text></g>
+          <g id="finger2"><path class="finger-shape" d="M128 150 L128 62 Q128 38 150 38 Q172 38 172 62 L172 150 Z"/><text class="finger-num" x="150" y="92">2</text></g>
+          <g id="finger3"><path class="finger-shape active" d="M180 150 L180 42 Q180 16 202 16 Q224 16 224 42 L224 150 Z"/><text class="finger-num" x="202" y="76">3</text><text class="finger-note" x="202" y="12" id="handNote3">Mi</text></g>
+          <g id="finger4"><path class="finger-shape" d="M232 150 L232 58 Q232 34 254 34 Q276 34 276 58 L276 150 Z"/><text class="finger-num" x="254" y="90">4</text></g>
+          <g id="finger5"><path class="finger-shape active" d="M282 168 L282 92 Q282 70 302 70 Q322 70 322 92 L322 190 Z"/><text class="finger-num" x="302" y="124">5</text><text class="finger-note" x="302" y="54" id="handNote5">Sol</text></g>
+          <text x="195" y="282" text-anchor="middle" font-size="24" font-weight="900" fill="#101a2e">MÃO DIREITA</text>
+        </svg>
+      </div>
+      <div>
+        <p class="hand-title" id="handTitle">Posição da mão para o C</p>
+        <ul class="hand-list" id="handList"></ul>
+        <p class="small">Dedos curvos, como segurando uma bolinha. Pulso solto e ombro relaxado. A mão esquerda descansa por enquanto, ela entra na próxima fase.</p>
+      </div>
+    </div>
+    <div class="chat-panel">
+      <p class="chat-title">Chatzinho do professor</p>
+      <p class="chat-note">Pergunta aqui sem sair do treino. Eu respondo na hora com base no acorde que está na tela. Se for uma dúvida maior, o botão de copiar monta a pergunta com o contexto para você colar na conversa com o Muse.</p>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chips">
+        <button class="chip" data-q="Como posiciono a mão neste acorde?">Como posiciono a mão?</button>
+        <button class="chip" data-q="Qual dedo vai em qual tecla?">Qual dedo vai onde?</button>
+        <button class="chip" data-q="Estou travando na troca de acorde. Como treino?">Estou travando na troca</button>
+        <button class="chip" data-q="A mão esquerda faz o quê agora?">E a mão esquerda?</button>
+        <button class="chip" data-q="Minha mão está dura. O que corrijo?">Mão dura, e agora?</button>
+      </div>
+      <div class="chat-row">
+        <input id="chatInput" type="text" placeholder="Ex.: como coloco os dedos 3, 5 e 1 neste acorde?">
+        <button id="chatSend">Perguntar</button>
+        <button class="secondary" id="copyQuestion">Copiar para o Muse</button>
+      </div>
+    </div>
+    <p id="feedback">Olhe as teclas verdes no desenho. São elas que você procura no Casio, com os dedos 1, 3 e 5 da mão direita.</p>
+  </div>
+
+  <div class="card">
+    <div>Notas que o Mac está recebendo</div>
+    <div class="now" id="now">Nenhuma nota ainda.</div>
+    <p class="score" id="score">Voltas completas: 0</p>
+    <div class="hand-panel" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));text-align:center">
+      <div><div class="score" id="statHits">0</div><div class="small">acordes certos</div></div>
+      <div><div class="score" id="statWrong">0</div><div class="small">notas erradas</div></div>
+      <div><div class="score" id="statPrecision">100%</div><div class="small">precisão</div></div>
+      <div><div class="score" id="statStreak">0</div><div class="small">sequência certa</div></div>
+    </div>
+    <div class="card" style="background:#eef6f0;border:1px solid #cfe0d4;border-radius:16px;padding:16px;margin-top:12px">
+      <b style="color:#1e8a57">Leitura do professor, seus padrões</b>
+      <p id="professorInsight" style="line-height:1.6;margin:8px 0 0">Toque algumas voltas que eu começo a enxergar seus padrões: em qual acorde você hesita, qual nota troca, qual troca demora e onde sua mão já está segura. Aí eu adapto o próximo exercício ao seu jeito de tocar, sem ser mecânico.</p>
+    </div>
+    <p class="small" id="midiLast">O app está ouvindo seu Casio pelo MIDI. Cada tecla que você apertar aparece aqui, certa em verde e errada em vermelho.</p>
+  </div>
+
+  <p class="small">Faça a volta C, Am, F, G devagar, contando 1, 2, 3, 4 em cada acorde. O GarageBand pode continuar aberto para você ouvir o piano pelo Mac.</p>
+</main>
+<script>
+const chords = [
+  {name:"C", label:"Dó maior", notes:"Dó, Mi, Sol", pcs:[0,4,7]},
+  {name:"Am", label:"Lá menor", notes:"Lá, Dó, Mi", pcs:[9,0,4]},
+  {name:"F", label:"Fá maior", notes:"Fá, Lá, Dó", pcs:[5,9,0]},
+  {name:"G", label:"Sol maior", notes:"Sol, Si, Ré", pcs:[7,11,2]}
+];
+const names = ["Dó","Dó sustenido","Ré","Ré sustenido","Mi","Fá","Fá sustenido","Sol","Sol sustenido","Lá","Lá sustenido","Si"];
+const shortNames = ["Dó","Dó#","Ré","Ré#","Mi","Fá","Fá#","Sol","Sol#","Lá","Lá#","Si"];
+const blackPcs = new Set([1,3,6,8,10]);
+let step = 0, rounds = Number(localStorage.getItem("tecladoIvanVoltas") || 0), held = new Set(), locked = false;
+let midiHits = 0, midiWrong = 0, midiStreak = 0, lastMidiEvent = "nenhuma tecla ainda";
+let profile = JSON.parse(localStorage.getItem("tecladoIvanPerfil") || "{}");
+profile.chords = profile.chords || {}; profile.wrongNotes = profile.wrongNotes || {}; profile.velocities = profile.velocities || [];
+let chordStartedAt = Date.now(), lastChordName = null;
+function saveProfile(){ localStorage.setItem("tecladoIvanPerfil", JSON.stringify(profile)); }
+function chordProfile(name){ profile.chords[name] = profile.chords[name] || {hits:0,wrong:0,timeTotal:0}; return profile.chords[name]; }
+function professorInsight(){
+  const entries = Object.entries(profile.chords).filter(([,v])=>v.hits+v.wrong>0);
+  if(!entries.length || midiHits+midiWrong<4) return;
+  const weak = [...entries].sort((a,b)=>(b[1].wrong/Math.max(1,b[1].hits+b[1].wrong))-(a[1].wrong/Math.max(1,a[1].hits+a[1].wrong)))[0];
+  const strong = [...entries].filter(([,v])=>v.hits>0).sort((a,b)=>a[1].wrong-b[1].wrong || b[1].hits-a[1].hits)[0];
+  const slow = [...entries].filter(([,v])=>v.hits>0).sort((a,b)=>(b[1].timeTotal/b[1].hits)-(a[1].timeTotal/a[1].hits))[0];
+  const wrongNote = Object.entries(profile.wrongNotes).sort((a,b)=>b[1]-a[1])[0];
+  const avgVel = profile.velocities.length ? Math.round(profile.velocities.reduce((a,b)=>a+b,0)/profile.velocities.length) : null;
+  let text = "";
+  if(strong) text += "Sua mão já está mais segura no "+strong[0]+". ";
+  if(weak && weak[1].wrong>0) text += "O ponto que mais pede atenção é o "+weak[0]+", com "+weak[1].wrong+" nota(s) errada(s) nele. ";
+  if(wrongNote) text += "A nota que você mais troca é "+wrongNote[0]+", então vale olhar a mão virtual antes de descer os dedos nesse trecho. ";
+  if(slow) text += "Você hesita mais para montar o "+slow[0]+", em média "+(slow[1].timeTotal/slow[1].hits/1000).toFixed(1).replace(".",",")+" segundos. ";
+  if(avgVel!==null) text += (avgVel>95 ? "Seu toque está bem firme, tenta relaxar o pulso para não endurecer a mão. " : avgVel<45 ? "Seu toque está bem leve, pode apoiar o peso dos dedos com mais confiança. " : "A força do seu toque está equilibrada. ");
+  text += "Próximo microtreino que eu te passo: 4 trocas lentas só do acorde mais difícil, preparando a mão no ar antes de apertar. Quando ele ficar fácil, eu avanço a missão.";
+  $("professorInsight").textContent = text;
+}
+function renderMidiStats(){ const total=midiHits*3+midiWrong; $("statHits").textContent=midiHits; $("statWrong").textContent=midiWrong; $("statPrecision").textContent=(total?Math.round(midiHits*3/total*100):100)+"%"; $("statStreak").textContent=midiStreak; $("midiLast").textContent="Última tecla ouvida pelo MIDI: "+lastMidiEvent; }
+const $ = id => document.getElementById(id);
+
+function buildKeyboard(){
+  const kb = $("keyboard");
+  kb.innerHTML = '<div class="white-row" id="whiteRow"></div>';
+  const row = $("whiteRow");
+  const whites = [];
+  for(let midi=60; midi<=83; midi++){
+    if(!blackPcs.has(midi%12)) whites.push(midi);
+  }
+  whites.forEach(midi=>{
+    const key = document.createElement("div");
+    key.className = "white key";
+    key.dataset.midi = midi;
+    key.innerHTML = '<div class="finger"></div><div class="label">'+shortNames[midi%12]+'</div>';
+    row.appendChild(key);
+  });
+  let whiteIndex = 0;
+  for(let midi=60; midi<=83; midi++){
+    if(blackPcs.has(midi%12)){
+      const key = document.createElement("div");
+      key.className = "black key";
+      key.dataset.midi = midi;
+      key.style.left = "calc(10px + (100% - 20px) * " + (whiteIndex/whites.length) + ")";
+      key.innerHTML = '<div class="label">'+shortNames[midi%12]+'</div>';
+      kb.appendChild(key);
+    } else {
+      whiteIndex++;
+    }
+  }
+}
+function renderKeyboard(){
+  const targetPcs = chords[step].pcs;
+  const heldPcs = new Set([...held].map(n=>n%12));
+  document.querySelectorAll(".key").forEach(key=>{
+    const midi = Number(key.dataset.midi);
+    const pc = midi % 12;
+    key.classList.toggle("target-key", targetPcs.includes(pc));
+    key.classList.toggle("pressed-right", heldPcs.has(pc) && targetPcs.includes(pc));
+    key.classList.toggle("pressed-wrong", heldPcs.has(pc) && !targetPcs.includes(pc));
+    key.classList.toggle("missing", targetPcs.includes(pc) && !heldPcs.has(pc) && held.size>0);
+    const finger = key.querySelector(".finger");
+    if(finger){
+      const pos = targetPcs.indexOf(pc);
+      const show = pos>=0 && midi>=60 && midi<=71;
+      finger.style.display = show ? "flex" : "none";
+      finger.textContent = show ? [1,3,5][pos] : "";
+    }
+  });
+}
+function renderHand(){
+  const chord = chords[step];
+  const fingerNames = ["polegar","indicador","dedo médio","anelar","mindinho"];
+  const activeFingers = [1,3,5];
+  $("handTitle").textContent = "Posição da mão direita para o " + chord.name;
+  $("handNote1").textContent = names[chord.pcs[0]];
+  $("handNote3").textContent = names[chord.pcs[1]];
+  $("handNote5").textContent = names[chord.pcs[2]];
+  $("handList").innerHTML = activeFingers.map((finger,i)=>"<li><b>Dedo "+finger+", "+fingerNames[finger-1]+"</b>, na tecla "+names[chord.pcs[i]]+".</li>").join("") + "<li>Dedos 2 e 4 descansam levantados, sem apertar tecla.</li>";
+  const shifts = [-18, 34, -42, 8];
+  $("virtualHand").style.transform = "translateX(" + shifts[step] + "px)";
+}
+function renderSeq(){
+  $("seq").innerHTML = chords.map((c,i)=>'<div class="step '+(i<step?"done":i===step?"active":"")+'">'+c.name+'</div>').join("");
+  $("target").textContent = chords[step].name;
+  $("targetNotes").textContent = chords[step].label + ": " + chords[step].notes;
+  $("score").textContent = "Voltas completas: " + rounds;
+  renderKeyboard();
+  renderHand();
+}
+function renderNow(){
+  const list = [...held].sort((a,b)=>a-b).map(n=>names[n%12]);
+  $("now").textContent = list.length ? [...new Set(list)].join(", ") : "Nenhuma nota ainda.";
+  renderKeyboard();
+}
+function feedbackForHeld(){
+  const target = chords[step];
+  const heldPcs = new Set([...held].map(n=>n%12));
+  const wrong = [...heldPcs].filter(pc=>!target.pcs.includes(pc));
+  const missing = target.pcs.filter(pc=>!heldPcs.has(pc));
+  if(wrong.length){
+    $("feedback").textContent = "Você tocou " + wrong.map(pc=>names[pc]).join(", ") + ", que não entra no " + target.name + ". Solte a tecla vermelha e procure as verdes: " + target.notes + ".";
+  } else if(held.size && missing.length){
+    $("feedback").textContent = "Boa, você está no caminho. Ainda falta " + missing.map(pc=>names[pc]).join(", ") + ". Olhe a tecla verde piscando no desenho.";
+  } else if(!held.size){
+    $("feedback").textContent = "Olhe as teclas verdes no desenho. São elas que você procura no Casio, com os dedos 1, 3 e 5 da mão direita.";
+  }
+}
+function check(){
+  if(locked) return;
+  const pcs = new Set([...held].map(n=>n%12));
+  const target = chords[step].pcs;
+  if(pcs.size===3 && target.every(p=>pcs.has(p))){
+    locked = true; midiHits++; midiStreak++; const cp=chordProfile(chords[step].name); cp.hits++; cp.timeTotal += Date.now()-chordStartedAt; chordStartedAt=Date.now(); saveProfile(); renderMidiStats(); professorInsight();
+    const doneName = chords[step].name;
+    step++;
+    if(step===chords.length){
+      step=0; rounds++; localStorage.setItem("tecladoIvanVoltas", String(rounds));
+      $("feedback").textContent = "Volta completa. Muito bem, Ivan. Faça outra volta no mesmo ritmo, olhando cada vez menos para o desenho.";
+    } else {
+      $("feedback").textContent = "Isso, " + doneName + " certinho. Solte as teclas e procure as novas verdes do " + chords[step].name + ": " + chords[step].notes + ".";
+    }
+    renderSeq();
+    setTimeout(()=>{ locked=false; }, 450);
+  } else {
+    feedbackForHeld();
+  }
+}
+function onMidi(event){
+  const [status, note, velocity] = event.data;
+  const command = status & 0xf0;
+  if(command===0x90 && velocity>0){
+    const pc=note%12, target=chords[step]; profile.velocities.push(velocity); if(profile.velocities.length>200) profile.velocities.shift(); saveProfile();
+    if(!held.has(note)){
+      if(target.pcs.includes(pc)){ lastMidiEvent=names[pc]+" certa no "+target.name; }
+      else { midiWrong++; midiStreak=0; lastMidiEvent=names[pc]+" errada, não entra no "+target.name; chordProfile(target.name).wrong++; profile.wrongNotes[names[pc]]=(profile.wrongNotes[names[pc]]||0)+1; saveProfile(); professorInsight(); }
+      renderMidiStats();
+    }
+    held.add(note);
+  }
+  if(command===0x80 || (command===0x90 && velocity===0)) held.delete(note);
+  renderNow(); check();
+}
+async function connect(){
+  if(!navigator.requestMIDIAccess){
+    $("status").textContent = "Este navegador não tem Web MIDI. Abra a página no Chrome do MacBook.";
+    return;
+  }
+  try{
+    const access = await navigator.requestMIDIAccess();
+    const bindInputs = () => {
+      const inputs = [...access.inputs.values()].filter(i=>i.state==="connected");
+      inputs.forEach(input => { input.onmidimessage = onMidi; });
+      if(inputs.length){
+        $("status").textContent = "Conectado automaticamente. Toque o acorde das teclas verdes.";
+        $("device").textContent = "Entrada MIDI: " + inputs.map(i=>i.name || "teclado MIDI").join(", ");
+      } else {
+        $("status").textContent = "Permissão liberada. Ligue o Casio pelo cabo no hub que eu conecto sozinho quando ele aparecer.";
+        $("device").textContent = "";
+      }
+    };
+    access.onstatechange = bindInputs;
+    bindInputs();
+  }catch(e){
+    $("status").textContent = "O Chrome não liberou o MIDI. Toque em conectar de novo e permita o acesso quando ele perguntar.";
+  }
+}
+$("connect").addEventListener("click", connect);
+async function autoConnect(){
+  try{
+    if(navigator.permissions && navigator.permissions.query){
+      const result = await navigator.permissions.query({name:"midi"});
+      if(result.state === "granted"){
+        $("status").textContent = "Permissão já liberada neste navegador. Conectando automaticamente ao Casio.";
+        await connect();
+        return;
+      }
+      result.onchange = () => { if(result.state === "granted") connect(); };
+    }
+  }catch(e){}
+  $("status").textContent = "Toque em Conectar o teclado uma vez e permita o MIDI. Nas próximas aberturas neste mesmo endereço e navegador, a conexão entra sozinha.";
+}
+window.addEventListener("load", autoConnect);
+$("reset").addEventListener("click", ()=>{ step=0; held.clear(); renderSeq(); renderNow(); feedbackForHeld(); });
+function addChat(text, who){
+  const div=document.createElement("div"); div.className="chat-msg "+who; div.textContent=text;
+  $("chatLog").appendChild(div); $("chatLog").scrollTop=$("chatLog").scrollHeight;
+}
+function chordContext(){
+  const c=chords[step];
+  return {c, notes:c.pcs.map(pc=>names[pc])};
+}
+function tutorAnswer(q){
+  const {c,notes}=chordContext();
+  const text=q.toLowerCase();
+  if(text.includes("esquerda")) return "Nesta fase, a mão esquerda só descansa, Ivan. Primeiro a direita aprende os 4 acordes sem pensar. Na próxima fase, a esquerda entra com uma nota grave de cada acorde, bem simples, como baixo do louvor.";
+  if(text.includes("troca")||text.includes("travando")||text.includes("trava")) return "Treina a troca sozinha, bem devagar. Toca "+c.name+", solta, prepara a mão no próximo acorde olhando a mão virtual, e só então aperta. Faz 4 trocas lentas sem errar. Velocidade vem depois, o segredo é preparar a mão no ar antes de descer.";
+  if(text.includes("dura")||text.includes("tensão")||text.includes("tensao")||text.includes("dor")) return "Para, solta os ombros e sacode as mãos por 5 segundos. Depois volta com dedos curvos, como segurando uma bolinha, pulso solto e só o peso do dedo na tecla, sem empurrar. Se doer, para o treino na hora e me conta aqui na conversa.";
+  if(text.includes("ritmo")||text.includes("contar")||text.includes("tempo")) return "Conta em voz alta 1, 2, 3, 4 em cada acorde, bem devagar e sempre igual. Aperta o acorde no 1 e segura até o 4. Quando a contagem ficar firme, a troca entra no tempo certo quase sozinha.";
+  if(text.includes("nota")||text.includes("tecla")&&text.includes("onde")) return "No "+c.name+", as teclas são "+notes.join(", ")+". Olha as teclas verdes no desenho, elas estão na mesma ordem da esquerda para a direita. O nome de cada nota também está escrito na tecla.";
+  return "Vamos por partes, Ivan. No acorde "+c.name+" que está na tela, coloca a mão direita assim: polegar, dedo 1, no "+notes[0]+". Dedo médio, dedo 3, no "+notes[1]+". Mindinho, dedo 5, no "+notes[2]+". Os dedos 2 e 4 ficam levantados, descansando. Primeiro encosta os três dedos nas teclas sem apertar, confere na mão virtual, e só depois aperta os três juntos, contando 1, 2, 3, 4.";
+}
+function askTutor(q){
+  const question=(q||"").trim(); if(!question) return;
+  addChat(question,"me"); $("chatInput").value="";
+  setTimeout(()=>addChat(tutorAnswer(question),"tutor"),250);
+}
+document.querySelectorAll(".chip").forEach(chip=>chip.onclick=()=>askTutor(chip.dataset.q));
+$("chatSend").onclick=()=>askTutor($("chatInput").value);
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")askTutor($("chatInput").value);});
+$("copyQuestion").onclick=async()=>{
+  const {c,notes}=chordContext();
+  const q=($("chatInput").value.trim()||"Como posiciono a mão neste acorde?");
+  const full="Estou no app Teclado do Ivan, Missão 1, acorde "+c.name+" ("+notes.join(", ")+"), mão direita com dedos 1, 3 e 5. Pelo MIDI: "+midiHits+" acordes certos, "+midiWrong+" notas erradas, última tecla: "+lastMidiEvent+". Minha dúvida: "+q;
+  try{ await navigator.clipboard.writeText(full); addChat("Pergunta copiada com o contexto do acorde "+c.name+". Cola na conversa com o Muse que eu respondo por lá com calma.","tutor"); }
+  catch(e){ addChat("Não consegui copiar sozinho. Copia esta frase: "+full,"tutor"); }
+};
+addChat("Oi, Ivan. Estou aqui dentro do treino. Se travar na mão, nos dedos ou na troca de acorde, pergunta aqui que eu te mostro o caminho na hora.","tutor");
+buildKeyboard(); renderSeq(); renderNow();
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBar").style.display="flex";});
+$("installNow").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; $("installBar").style.display="none"; };
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    const showUpdate=()=>{ $("updateBar").style.display="flex"; };
+    if(reg.waiting) showUpdate();
+    reg.addEventListener("updatefound",()=>{ const nw=reg.installing; if(!nw) return; nw.addEventListener("statechange",()=>{ if(nw.state==="installed" && navigator.serviceWorker.controller) showUpdate(); }); });
+    setInterval(()=>reg.update().catch(()=>{}), 60*60*1000);
+  }).catch(()=>{});
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(refreshing) return; refreshing=true; location.reload(); });
+}
+$("updateNow").onclick=async()=>{
+  const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+  if(reg && reg.waiting){ reg.waiting.postMessage("SKIP_WAITING"); }
+  else location.reload();
+};
+</script>
+</body>
+</html>
