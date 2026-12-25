@@ -108,7 +108,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 41 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 42 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -474,7 +474,7 @@ function check(){
       step++;
       if(step===chords.length){
         step=0; rounds++; localStorage.setItem("tecladoIvanVoltas", String(rounds)); if(typeof syncProgress==="function") syncProgress();
-        $("feedback").textContent = "Volta completa. Muito bem, Ivan. Faça outra volta no mesmo ritmo, olhando cada vez menos para o desenho.";
+        $("feedback").textContent = "Volta completa. Muito bem, Ivan."; if(typeof missionRoundDone==="function") missionRoundDone();
       } else {
         $("feedback").textContent = "Agora o " + chords[step].name + ": " + chords[step].notes + ", dedos 1, 3 e 5 da mão direita.";
       }
@@ -670,7 +670,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>41){
+    if(v && v.version>42){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -791,7 +791,7 @@ document.querySelectorAll("#aba-modulos .item").forEach((el,i)=>{
     btn.style.cssText="background:#d9ae55;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:16px";
     btn.onclick=()=>{
       const list=missionSeq[i]||["C","Am","F","G"];
-      localStorage.setItem("tecladoIvanMissao",title);
+      localStorage.setItem("tecladoIvanMissao",title);window.currentMissionIdx=i;window.missionRounds=0;
       chords=list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));
       step=0;renderSeq();renderNow();
       document.querySelector('[data-aba="treino"]').click();window.scrollTo({top:0});
@@ -823,6 +823,54 @@ document.querySelectorAll("#aba-modulos .item").forEach((el,i)=>{
     if(btn) btn.click();
   };
 })();
+
+
+// Conclusão de missão com animação e storytelling
+window.currentMissionIdx=0;window.missionRounds=0;
+const missionStory=[["Você aprendeu os 4 acordes que sustentam a maior parte dos louvores, C, Am, F e G, com a mão direita nos dedos 1, 3 e 5.", "Agora que a mão sabe onde pousar, a Missão 2 mostra o mapa inteiro do teclado, para você nunca mais se perder procurando uma nota."], ["Você aprendeu a se localizar no teclado pelos grupos de teclas pretas e a achar qualquer Dó.", "Com o mapa na cabeça, a Missão 3 traz a mão esquerda com a nota grave, que é o chão sobre o qual o louvor se apoia."], ["Você aprendeu a fundamental na mão esquerda junto com o acorde da direita, as duas mãos trabalhando juntas.", "Agora a Missão 4 coloca isso no tempo, trocando de acorde sem parar a contagem, como acontece na música de verdade."], ["Você aprendeu a trocar de acorde no tempo 1, mantendo o ritmo vivo.", "Com ritmo firme, a Missão 5 vira música de verdade, com Deus Me Ama girando nos acordes que você já domina."], ["Você tocou uma música inteira com poucos acordes e sentiu os graus 1 e 4 conversando.", "A Missão 6 amplia para a volta completa de Poderoso Deus, com os 4 acordes da Missão 1 em forma de louvor."], ["Você fechou a primeira volta completa de louvor, graus 1, 6, 4 e 5, a volta mais usada da música gospel.", "A Missão 7 completa o campo harmônico de Dó maior com Dm e Em, abrindo dezenas de músicas novas."], ["Você aprendeu Dm e Em e completou os acordes de Dó maior, tudo em teclas brancas.", "A Missão 8 muda de tom pela primeira vez, para Sol maior, onde aparece a primeira tecla preta, o Fá sustenido."], ["Você entrou no tom de Sol, com G, C, D e Em, e a mão aprendeu a conviver com tecla preta.", "A Missão 9 transforma acorde solto em acompanhamento, com respiração e dinâmica, do jeito que se toca para alguém cantar."], ["Você aprendeu a acompanhar com leveza, acorde no tempo 1 e repetição suave no tempo 3.", "A Missão 10 junta melodia e acorde, para a mão direita cantar a música enquanto acompanha."], ["Você tocou melodia com harmonia junta, como em Noite Feliz e Porque Ele Vive.", "A Missão 11 tira o desenho de apoio e ensina a ler a cifra direto, que é como as músicas chegam até você."], ["Você aprendeu a ler cifra e tocar sem depender do desenho das teclas.", "A Missão 12 é o destino do módulo inicial: tocar em família, acompanhando quem canta, escolhendo o tom para a voz."], ["Você tocou três músicas seguidas acompanhando quem canta. O módulo inicial está cumprido.", "O módulo intermediário começa com inversões, para trocar de acorde sem saltar a mão, com som mais bonito e ligado."], ["Você aprendeu inversões, trocando de acorde com a mão quase parada.", "Agora vêm os acordes de adoração, com sétima e suspensos, o som característico do louvor contemporâneo."], ["Você aprendeu o som da adoração, C7M, Am7, F7M e Gsus, com a mão em quatro notas.", "A próxima missão transforma esses acordes em dedilhado, o acompanhamento que embala a música."], ["Você aprendeu dedilhado simples, quebrando o acorde em arpejo com a mão direita.", "Agora o campo harmônico em vários tons, para entender por que os acordes se encaixam e prever a próxima troca."], ["Você entendeu os graus 1, 4, 5 e 6 em Dó, Sol, Ré e Lá maior.", "Com isso, a transposição fica fácil: mudar a música de tom para caber na voz de quem canta em casa."], ["Você aprendeu a transpor, subindo e descendo todos os acordes juntos.", "A próxima missão cuida do ritmo do acompanhamento, balada, pop e adoração lenta."], ["Você aprendeu os ritmos principais do louvor no acompanhamento.", "Agora o baixo andando, com a mão esquerda ligando um acorde ao outro com fundamental e quinta."], ["Você aprendeu o baixo andando e a mão esquerda ganhou movimento.", "A próxima missão treina leitura e ouvido juntos, para tirar a volta de acordes de uma música nova."], ["Você aprendeu a tirar voltas de ouvido, reconhecendo a função de cada grau.", "Agora o repertório intermediário, com Oceanos, Lugar Secreto e Bondade de Deus em dedilhado."], ["Você tocou repertório intermediário com dedilhado e dinâmica.", "A última missão do módulo é acompanhar sem cifra, de memória, variando a intensidade como quem conta uma história."], ["Você acompanhou sem cifra, de memória. O módulo intermediário está cumprido.", "O módulo avançado abre a harmonia estendida, com nonas e cores novas para os acordes que você já conhece."], ["Você aprendeu acordes estendidos, com nona e décima primeira colorindo a harmonia.", "Agora passagens e baixos invertidos, ligando acordes com condução de vozes elegante."], ["Você aprendeu passagens e baixos que conduzem a música com suavidade.", "A próxima missão é o empréstimo modal, acordes de fora do campo usados com intenção e emoção."], ["Você aprendeu o empréstimo modal e o efeito que ele causa na música.", "Agora o improviso, preenchendo os espaços entre as frases do canto sem atropelar quem canta."], ["Você aprendeu a improvisar preenchimentos com a escala do acorde.", "A próxima missão junta tudo em arranjo próprio, com introdução, dinâmica e final pensados por você."], ["Você montou um arranjo próprio, do começo ao fim.", "Agora a leitura avançada, partitura e cifra ao mesmo tempo, com ritmo preciso."], ["Você aprendeu leitura avançada, unindo partitura, cifra e ritmo.", "A próxima missão é tirar uma música nova completa de ouvido, tom, acordes e melodia."], ["Você tirou uma música completa de ouvido, com análise harmônica.", "A última missão é o repertório avançado, com a harmonia completa das suas referências."], ["Você tocou repertório avançado com harmonia completa. A trilha inteira está cumprida, Ivan.", "Daqui em diante é repertório e liberdade: escolha músicas na aba Músicas, revisite missões e toque em família. Eu continuo aqui como seu professor."]];
+function missionRoundDone(){
+  window.missionRounds=(window.missionRounds||0)+1;
+  const goal=2;
+  if(window.missionRounds<goal){
+    $("feedback").textContent="Volta completa, Ivan. Mais uma volta igual e a missão está concluída.";
+    return;
+  }
+  window.missionRounds=0;
+  const idx=window.currentMissionIdx||0;
+  const items=[...document.querySelectorAll("#aba-modulos .item")];
+  const title=items[idx]&&items[idx].querySelector("b")?items[idx].querySelector("b").textContent:"Missão";
+  const done=JSON.parse(localStorage.getItem("tecladoIvanMissoesFeitas")||"[]");
+  if(!done.includes(idx)){done.push(idx);localStorage.setItem("tecladoIvanMissoesFeitas",JSON.stringify(done));}
+  const story=missionStory[idx]||["Você concluiu esta missão.","Vamos para a próxima."];
+  let ov=$("missionDoneOverlay");
+  if(!ov){
+    ov=document.createElement("div");ov.id="missionDoneOverlay";
+    ov.style.cssText="position:fixed;inset:0;background:rgba(60,45,20,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:18px";
+    document.body.appendChild(ov);
+  }
+  let confetti="";
+  const colors=["#d9ae55","#2fbf71","#f2c94c","#7fc8a9","#e8b4b8"];
+  for(let i=0;i<40;i++){confetti+='<span style="position:absolute;top:-10px;left:'+(Math.random()*100)+'%;width:9px;height:14px;background:'+colors[i%5]+';border-radius:2px;animation:confeteCai '+(1.6+Math.random()*1.4)+'s ease-in '+(Math.random()*.5)+'s forwards;transform:rotate('+(Math.random()*360)+'deg)"></span>';}
+  const nextTitle=items[idx+1]&&items[idx+1].querySelector("b")?items[idx+1].querySelector("b").textContent:null;
+  ov.innerHTML='<style>@keyframes confeteCai{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}@keyframes missaoPop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}</style>'
+   +confetti
+   +'<div style="background:#fffdf7;border-radius:24px;max-width:560px;width:100%;padding:28px;position:relative;animation:missaoPop .45s ease;box-shadow:0 24px 60px rgba(0,0,0,.3)">'
+   +'<div style="font-size:54px;text-align:center">🎉</div>'
+   +'<h2 style="text-align:center;margin:6px 0 4px">Missão concluída, Ivan</h2>'
+   +'<p style="text-align:center;font-weight:800;color:#8a6d2f;margin:0 0 14px">'+title+'</p>'
+   +'<p style="line-height:1.65;margin:0 0 10px">'+story[0]+'</p>'
+   +'<p style="line-height:1.65;margin:0 0 20px">'+story[1]+'</p>'
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">'
+   +(nextTitle?'<button id="doneNext" style="background:#2e7d32;color:#fff;border:0;border-radius:999px;padding:13px 22px;font-weight:900;font-size:16px;cursor:pointer">Ir para a próxima: '+nextTitle+'</button>':'')
+   +'<button id="doneRepeat" style="background:#f1e7d2;border:2px solid #ddc99e;border-radius:999px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer">Repetir esta missão</button>'
+   +'<button id="doneModules" style="background:#fff;border:2px solid #ddc99e;border-radius:999px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer">Ver os módulos</button>'
+   +'</div></div>';
+  ov.style.display="flex";
+  const close=()=>{ov.style.display="none";};
+  if(nextTitle)$("doneNext").onclick=()=>{close();const b=items[idx+1].querySelector("button");if(b)b.click();};
+  $("doneRepeat").onclick=close;
+  $("doneModules").onclick=()=>{close();document.querySelector('[data-aba="modulos"]').click();};
+}
 
 const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
