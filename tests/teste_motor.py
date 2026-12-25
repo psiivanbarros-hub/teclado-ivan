@@ -13,7 +13,7 @@ MIDI = '''const inp={state:"connected",name:"MIDI simulado"};
 if(!localStorage.tecladoIvanSegurar)localStorage.tecladoIvanSegurar="off";
 if(!localStorage.tecladoIvanUltimo){localStorage.tecladoIvanUltimo="missao";localStorage.tecladoIvanMissao="Missão 1, os 4 acordes";}
 navigator.requestMIDIAccess=async()=>({inputs:new Map([[1,inp]]),outputs:new Map()});
-window.on=n=>onv(n,70);window.onv=(n,v)=>inp.onmidimessage({data:[0x90,n,v]});window.off=n=>inp.onmidimessage({data:[0x80,n,0]});
+window.on=n=>onv(n,70);window.onv=(n,v)=>inp.onmidimessage({data:[0x90,n,v],timeStamp:performance.now()});window.onAt=(n,ts)=>inp.onmidimessage({data:[0x90,n,70],timeStamp:ts});window.off=n=>inp.onmidimessage({data:[0x80,n,0],timeStamp:performance.now()});
 window.ch=a=>{a.forEach(on);a.forEach(off)};window.aula=async()=>{professorSay=async()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 1"))await zz(5)};window.zz=ms=>new Promise(r=>setTimeout(r,ms));
 if(!localStorage.tecladoIvanVoz)localStorage.tecladoIvanVoz="off";'''
 falhas = []
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg = nova()
     confere("no exemplo, as teclas do desenho descem e soltam", pg.evaluate('''async()=>{const v=()=>[...document.querySelectorAll(".pressed-right")].map(k=>k.dataset.midi).join();runDemo();await zz(300);const a=v();stopLesson();studentTurn();return [a,v()]}'''), ["60,64,67",""])
     confere("uma só demonstração por vez", pg.evaluate('''async()=>{let n=0;playChord=()=>n++;runDemo();await zz(900);runDemo();await zz(3000);return n}'''), 3)
-    confere("tocar durante o exemplo não pontua", pg.evaluate('''()=>{ch([60,64,67]);ch([61]);return [midiHits,midiWrong]}'''), [0, 0])
+    confere("nota errada durante o exemplo não pontua, e o primeiro acorde passa a vez", pg.evaluate('''()=>{runDemo();ch([61]);const a=[midiHits,midiWrong,teaching];ch([60,64,67]);return [a,midiHits,midiWrong,teaching]}'''), [[0, 0, True], 1, 0, False])
 
     pg = nova()
     confere("música não conclui missão", pg.evaluate('''async()=>{beginTraining("musica","Porque Ele Vive",buildChords(["C","F","G"]));for(let k=0;k<6;k++){ch(targetMidis(chords[step]));await zz(350)}await zz(1100);return [localStorage.tecladoIvanMissoesFeitas||null,document.body.dataset.estado,rounds]}'''), [None, "fim", 2])
@@ -174,6 +174,28 @@ with sync_playwright() as p:
         c = b.new_context(viewport={"width":w,"height":h}, service_workers="block"); c.add_init_script(MIDI)
         c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
         confere(f"aula cabe em {w} por {h}, sem rolar", g.evaluate("""()=>[[0,"D"],[8,"E"],[12,"J"],[15,"J"],[18,"D"],[18,"J"]].every(([i,m])=>{openStep(i,m);return ["pronto","aula"].every(e=>{setState(e);setLine("Volta completa. O ponto de atenção foi o Fá maior. Encoste os dedos nas teclas antes de apertar.","prof");const f=document.querySelector(".folha");return document.documentElement.scrollHeight<=innerHeight&&f.scrollHeight<=f.clientHeight+1})})"""), True)
+    # O relógio da barra
+    TT = "localStorage.tecladoIvanSegurar='on';localStorage.tecladoIvanUltimo='passo';"
+    CHEIO = """const cheio=i=>[...document.querySelectorAll("#seq [data-p]")[i].querySelectorAll("i")].map(m=>+m.style.getPropertyValue("--cheio"));"""
+    pg = nova(TT)
+    r = pg.evaluate("""async()=>{"""+CHEIO+"""const ruins=[];for(const bpm of [60,72,96])for(const [li,k] of [[13,13],[13,0],[13,12],[13,14],[0,24]]){beatMs=()=>60000/bpm;openStep(li);step=k;renderSeq();studentTurn();step=k;renderSeq();const c=chords[k],L=c.beats,b=beatMs(),n=c.midis[0];const t=performance.now();on(n);
+      for(const f of [.1,.5,.9]){await zz(Math.max(0,t+f*L*b-performance.now()));await new Promise(requestAnimationFrame);const real=(performance.now()-t)/b,soma=cheio(k).reduce((a,v,j)=>a+v*Math.min(1,L-j),0);if(Math.abs(real-soma)*b>45||step!==k)ruins.push([bpm,L,f,Math.round((real-soma)*b),step])}
+      while(step===k&&performance.now()-t<L*b+500)await zz(2);const fim=performance.now()-t-L*b;if(Math.abs(fim)>45)ruins.push([bpm,L,"fim",Math.round(fim)]);off(n)}return ruins}""")
+    confere("a barra anda junto com o dedo e a nota só muda com ela cheia, em 3 andamentos", r, [])
+    pg = nova(TT)
+    confere("aperto durante a fala do professor começa na hora", pg.evaluate("""async()=>{professorSay=()=>new Promise(()=>{});startGuidedLesson();await zz(300);const t=performance.now();on(64);const d=press?performance.now()-t:9999;return [!!press,d<60,document.querySelector("#missionProgress").textContent]}"""), [True, True, "Frase 1 de 4"])
+    pg = nova(TT)
+    confere("o app mostra quando a vez é do professor", pg.evaluate("""async()=>{playChord=()=>{};professorSay=async()=>{};startGuidedLesson();await zz(200);return document.querySelector("#missionProgress").textContent}"""), "Professor tocando")
+    pg = nova(TT)
+    confere("tecla apertada no fim da contagem e segurada vale", pg.evaluate("""async()=>{professorSay=async()=>{};runDemo=d=>{studentTurn();d()};startGuidedLesson();while(!document.querySelector("#feedback").textContent.endsWith("professor: 4"))await zz(4);await zz(100);on(64);const a=!!press;await zz(900);off(64);return [a,step]}"""), [True, 1])
+    pg = nova(TT)
+    confere("notas iguais seguidas: avisa para soltar, e soltar e tocar resolve", pg.evaluate("""async()=>{openStep(0);step=4;studentTurn();step=4;renderSeq();on(64);await zz(1300);const a=[step,document.querySelector("#linha").textContent];off(64);await zz(30);on(64);const b=!!press;return [a,b]}"""), [[5, "Solte e toque Mi de novo."], True])
+    pg = nova(TT)
+    confere("atraso na entrega do toque é descontado da barra", pg.evaluate("""async()=>{openStep(0);const t=performance.now();while(performance.now()-t<200);onAt(64,t);return Math.round((performance.now()-press.at)/50)*50}"""), 200)
+    pg = nova(TT)
+    confere("conferir o tempo: mede quanto segurou e o atraso dos toques", pg.evaluate("""async()=>{clockOpen();on(60);await zz(1667);off(60);const a=document.querySelector("#clockResult").textContent;clockNext();const c=clock;while(!c.t0)await zz(5);const t0=c.t0;for(let k=0;k<8;k++){await zz(Math.max(0,t0+k*833.33+40-performance.now()));on(60);await zz(60);off(60)}await zz(1300);return [/^Você segurou 1,(6|7)/.test(a),a.includes("Está certo"),Math.abs(lag-40)<15,midiHits,diary.length>10]}"""), [True, True, True, 0, True])
+    pg = nova(TT+"localStorage.tecladoIvanVoz='on';")
+    confere("voz de IA demorada não prende a aula", pg.evaluate("""async()=>{liveVoiceBlob=()=>new Promise(()=>{});const t=performance.now();await professorSay(FALAS.abertura[0]);return performance.now()-t<5000}"""), True)
     # Tempo da nota: segurar é parte do acerto
     T = "localStorage.tecladoIvanSegurar='on';localStorage.tecladoIvanUltimo='passo';"
     toque = "const toque=async(n,ms)=>{[].concat(n).forEach(on);await zz(ms);[].concat(n).forEach(off)};const linha=()=>document.querySelector('#linha').textContent;"
