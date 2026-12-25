@@ -1,5 +1,5 @@
 {
-  "version": 49,
+  "version": 50,
   "name": "Teclado do Ivan",
-  "notes": "Tela de treino limpa, opcoes recolhidas."
+  "notes": "Dedilhado, tempo, som do exemplo e conclusao de missao corrigidos."
 }
