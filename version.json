@@ -1,5 +1,5 @@
 {
-  "version": 31,
+  "version": 32,
   "name": "Teclado do Ivan",
-  "notes": "Corrige abas, some login com senha e mantem Entrar com Google."
+  "notes": "Mao virtual reage as teclas apertadas no Casio."
 }

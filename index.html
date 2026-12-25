@@ -54,6 +54,9 @@
   #virtualHand{width:100%;height:auto;display:block;transition:transform .45s ease}
   .finger-shape{fill:#d8cfba;stroke:#8a7a5c;stroke-width:5;stroke-linejoin:round}
   .finger-shape.active{fill:#2fbf71}
+  .finger-shape.pressed{fill:#14532d;stroke:#0b3520}
+  .finger-shape.wrong{fill:#e05252;stroke:#8c1d1d}
+  .finger-shape.missing{fill:#bfe8cf;stroke:#2fbf71;stroke-dasharray:8 6}
   .palm{fill:#f6d9b8;stroke:#8a7a5c;stroke-width:5;stroke-linejoin:round}
   .finger-num{font-size:28px;font-weight:900;fill:#4a3a14;text-anchor:middle}
   .finger-note{font-size:22px;font-weight:900;fill:#111111;text-anchor:middle}
@@ -89,7 +92,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 31 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 32 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -364,13 +367,28 @@ function renderHand(){
   const chord = chords[step];
   const fingerNames = ["polegar","indicador","dedo médio","anelar","mindinho"];
   const activeFingers = [1,3,5];
+  const heldPcs = new Set([...held].map(n=>n%12));
   $("handTitle").textContent = "Posição da mão direita para o " + chord.name;
   $("handNote1").textContent = names[chord.pcs[0]];
   $("handNote3").textContent = names[chord.pcs[1]];
   $("handNote5").textContent = names[chord.pcs[2]];
-  $("handList").innerHTML = activeFingers.map((finger,i)=>"<li><b>Dedo "+finger+", "+fingerNames[finger-1]+"</b>, na tecla "+names[chord.pcs[i]]+".</li>").join("") + "<li>Dedos 2 e 4 descansam levantados, sem apertar tecla.</li>";
-  const shifts = [-18, 34, -42, 8];
-  $("virtualHand").style.transform = "translateX(" + shifts[step] + "px)";
+  $("handList").innerHTML = activeFingers.map((finger,i)=>{
+    const pc=chord.pcs[i]; const state=heldPcs.has(pc)?"apertado, certo":(held.size?"ainda falta":"preparar");
+    return "<li><b>Dedo "+finger+", "+fingerNames[finger-1]+"</b>, na tecla "+names[pc]+", "+state+".</li>";
+  }).join("") + "<li>Dedos 2 e 4 descansam levantados, sem apertar tecla.</li>";
+  activeFingers.forEach((finger,i)=>{
+    const shape=document.querySelector("#finger"+finger+" .finger-shape");
+    if(!shape) return;
+    const pc=chord.pcs[i];
+    shape.classList.toggle("pressed",heldPcs.has(pc));
+    shape.classList.toggle("missing",held.size>0&&!heldPcs.has(pc));
+    shape.classList.remove("wrong");
+    document.getElementById("finger"+finger).style.transform=heldPcs.has(pc)?"translateY(10px)":"";
+  });
+  const wrong=[...heldPcs].filter(pc=>!chord.pcs.includes(pc));
+  if(wrong.length){ const shape=document.querySelector("#finger2 .finger-shape"); if(shape)shape.classList.add("wrong"); }
+  const shift=Math.max(-48,Math.min(48,(chord.pcs[0]-5)*7));
+  $("virtualHand").style.transform = "translateX(" + shift + "px)";
 }
 function renderSeq(){
   $("seq").innerHTML = chords.map((c,i)=>'<div class="step '+(i<step?"done":i===step?"active":"")+'">'+c.name+'</div>').join("");
@@ -383,7 +401,7 @@ function renderSeq(){
 function renderNow(){
   const list = [...held].sort((a,b)=>a-b).map(n=>names[n%12]);
   $("now").textContent = list.length ? [...new Set(list)].join(", ") : "Nenhuma nota ainda.";
-  renderKeyboard();
+  renderKeyboard(); renderHand();
 }
 function feedbackForHeld(){
   const target = chords[step];
@@ -602,7 +620,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>31){
+    if(v && v.version>32){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
