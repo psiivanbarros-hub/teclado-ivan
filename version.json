@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "name": "Teclado do Ivan",
-  "notes": "Botao Atualizar sem mensagem quando ja esta na versao mais nova."
+  "notes": "Login, progresso sincronizado no Supabase e professor Gemini no chatzinho."
 }
