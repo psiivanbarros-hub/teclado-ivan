@@ -35,6 +35,7 @@ with sync_playwright() as p:
           const t=[...document.querySelectorAll(".target-key")];const verdes=[1,2,3,4,5].filter(d=>document.querySelector("#finger"+d+" .finger-shape").classList.contains("active"));
           return t.length===1&&+t[0].dataset.midi===60+n&&t[0].querySelector(".finger").textContent===String(f)&&verdes.join()===String(f)&&document.querySelector("#handNote"+f).textContent===names[n%12]&&document.querySelector("#handList").innerText.includes("Dedo "+f+",")})}''', i)
         confere(f"exercício {i+1}: tecla, dedo e mão iguais em todas as notas", all(r), True)
+    confere("orientação do exercício cita o dedo certo", pg.evaluate('''()=>{const ex=exercises[1];beginTraining("exercicio",ex.title,exerciseChords(ex));return document.querySelector("#feedback").textContent.includes("o dedo 2 da mão direita")}'''), True)
     confere("acorde D mostra o dedo 3 na tecla preta", pg.evaluate('''()=>{beginTraining("musica","x",buildChords(["D"]));return [...document.querySelectorAll(".target-key .finger")].map(e=>e.textContent+getComputedStyle(e).display).sort()}'''), ["1flex","3flex","5flex"])
 
     for bpm in (60, 72, 84, 96):

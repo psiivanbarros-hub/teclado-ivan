@@ -356,7 +356,7 @@ const buildChords = list => list.map(c=>({name:c,label:c,notes:chordMap[c].map(p
 function clearHold(){ clearTimeout(holdTimer); viewHold=null; }
 function stopLesson(){ lessonId++; teaching=false; listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; }
 // Vez do aluno: zera o tempo para não contar a fala e o exemplo do professor como hesitação.
-function studentTurn(delay){ teaching=false; clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=Date.now()+(delay||0); lastHitAt=0; renderSeq(); renderNow(); }
+function studentTurn(delay){ teaching=false; clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=Date.now()+(delay||0); lastHitAt=0; renderSeq(); renderNow(); feedbackForHeld(); }
 function beginTraining(kind,title,list){
   stopLesson(); training={kind,title}; chords=list;
   window.missionRounds=0; if(kind==="missao") localStorage.setItem("tecladoIvanMissionRounds","0");
