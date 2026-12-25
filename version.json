@@ -1,5 +1,5 @@
 {
-  "version": 39,
+  "version": 40,
   "name": "Teclado do Ivan",
-  "notes": "Confirmacao visual de acerto por 1 segundo antes da transicao."
+  "notes": "Modulos livres, iniciar pular e revisitar qualquer missao."
 }
