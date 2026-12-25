@@ -1,4 +1,4 @@
-const CACHE = "teclado-ivan-v54";
+const CACHE = "teclado-ivan-v55";
 // As gravações do professor ficam em um cache próprio e sobrevivem às atualizações.
 const VOICE_CACHE = "teclado-ivan-vozes";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./version.json", "./fontes/besley.woff2", "./fontes/besley-italico.woff2", "./fontes/hanken.woff2"];

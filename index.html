@@ -198,7 +198,7 @@
     <div class="linha-ajuste"><span>Rever só o exemplo</span><button id="demoBtn">Ver exemplo</button></div>
     <div class="linha-ajuste"><span>Recomeçar a volta</span><button id="reset">Recomeçar</button></div>
     <div class="linha-ajuste"><span>Tela</span><button id="fullBtn">Tela cheia</button></div>
-    <div class="linha-ajuste"><span>Teclado do Ivan, versão 54</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
+    <div class="linha-ajuste"><span>Teclado do Ivan, versão 55</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
     <div id="updateStatus" style="display:none"></div>
     <div id="installBar" class="linha-ajuste" style="display:none"><span>Abrir pelo ícone, como um programa</span><button id="installNow">Instalar no Mac</button></div>
     <span id="beatDots" hidden><span></span><span></span><span></span><span></span></span>
@@ -858,7 +858,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>54){
+    if(v && v.version>55){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -927,6 +927,9 @@ const TRILHA=[
  {id:"jingle",titulo:"Jingle Bells, refrão",quem:"James Pierpont",sub:"Um refrão que você já sabe de cor. Uma nota longa e uma bem curta, duas vezes.",
   notas:"E1 E1 E2 E1 E1 E2/E1 G1 C1.5 D0.5 E4/F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5/E1 D1 D1 E1 D2 G2/E1 E1 E2 E1 E1 E2/E1 G1 C1.5 D0.5 E4/F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5/G1 G1 F1 D1 C4",
   fim:"Quando a música já está no ouvido, o ritmo sai com mais calma."},
+ {id:"noiteFeliz",titulo:"Noite Feliz",quem:"Canção de Natal, Franz Gruber",sub:"Em três tempos, contando 1, 2, 3. O dedo 5 se estica até o Si e o Dó de cima.",compasso:3,
+  notas:"G1.5 A0.5 G1 E3/G1.5 A0.5 G1 E3/D'2 D'1 B3/C'2 C'1 G3/A2 A1 C'1.5 B0.5 A1/G1.5 A0.5 G1 E3/A2 A1 C'1.5 B0.5 A1/G1.5 A0.5 G1 E3/D'2 D'1 F'1.5 D'0.5 B1/C'2 G1 E1/G1 F1 D1 C3",
+  fim:"Você tocou Noite Feliz inteira, em três tempos. Essa é para tocar em família no Natal."},
  {id:"odeOriginal",titulo:"Ode à Alegria, ritmo original",quem:"Beethoven",sub:"As mesmas notas da Ode que você já tocou. No fim da frase, uma nota longa e uma bem curta.",
   notas:"E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 E1.5 D0.5 D2/E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 D1.5 C0.5 C2",
   fim:"Agora sim, do jeito que Beethoven escreveu."},
@@ -1017,12 +1020,12 @@ function openMission(i,mao){
 }
 function goTo(aba){ document.querySelector('[data-aba="'+aba+'"]').click(); }
 
-const FINGER_C={C:1,D:2,E:3,F:4,G:5,A:5}, NOTE_C={C:0,D:2,E:4,F:5,G:7,A:9};
+const FINGER_C={C:1,D:2,E:3,F:4,G:5,A:5,B:5}, NOTE_C={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 function melody(t){
   let beat=0; const out=[];
   t.notas.split("/").forEach((line,l)=>line.split(" ").forEach(tok=>{
-    const comp=t.compasso||4, [,n,b,rest]=tok.match(/^([A-G])([\d.]+)(?:\+(\d+))?$/), semi=NOTE_C[n], f=FINGER_C[n];
-    out.push({name:names[semi],label:"Dedo "+f,notes:names[semi]+", dedo "+f,pcs:[semi],midis:[60+semi],finger:f,thumb:0,beats:+b,rest:+(rest||0),line:l,bar:beat>0&&(beat-(t.antes||0))%comp===0});
+    const comp=t.compasso||4, [,n,oit,b,rest]=tok.match(/^([A-G])(')?([\d.]+)(?:\+(\d+))?$/), semi=NOTE_C[n], f=FINGER_C[n];
+    out.push({name:names[semi],label:"Dedo "+f,notes:names[semi]+", dedo "+f,pcs:[semi],midis:[60+semi+(oit?12:0)],finger:f,thumb:0,beats:+b,rest:+(rest||0),line:l,bar:beat>0&&(beat-(t.antes||0))%comp===0});
     beat+= +b + +(rest||0);
   }));
   return out;
