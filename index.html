@@ -108,7 +108,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 48 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 49 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -141,7 +141,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <span id="missionProgress" style="font-weight:800;color:#2e7d32;white-space:nowrap">Volta 0 de 2</span><button id="missionStart" style="background:#d9ae55;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:15px">Iniciar missão</button>
 </div>
 
-  <div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">
+  <details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:800;color:#2e7d32">Aquecimento da mão</summary><div style="display:flex;gap:8px;align-items:center;margin:8px 0 0">
 <select id="exerciseSelect" aria-label="Escolher exercício" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:2px solid #bfe3cc;background:#fff;font-size:15px;font-weight:700;color:#2e5c3e">
 <option value="0">Exercício 1, cinco dedos Dó a Sol</option>
 <option value="1">Exercício 2, dedos 2 e 4 soltos</option>
@@ -149,9 +149,10 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <option value="3">Exercício 4, padrão Hanon suave</option>
 </select>
 <button id="exerciseStart" style="background:#2e7d32;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:15px">Aquecer a mão</button>
-</div>
-<p style="margin:4px 0 10px">Casio ligado pelo cabo no hub, no Chrome do Mac.</p>
+</div></details>
+
   <div class="card" id="songBanner" style="display:none;background:#eef6f0;border:2px solid #2fbf71"><b id="songTitle" style="font-size:22px"></b><p id="songInfo" style="margin:4px 0 0"></p></div>
+  <details style="margin:6px 0"><summary style="cursor:pointer;font-weight:800;color:#8a6d2f">Opções da aula</summary><div style="margin-top:8px">
   <button id="connect">Conectar o teclado</button>
   <button id="reset" class="secondary">Reiniciar a volta</button>
   <button id="demoBtn" class="secondary">Ver demonstração</button>
@@ -161,6 +162,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
   <span id="beatDots" style="font-size:22px;letter-spacing:6px;vertical-align:middle"><span>○</span><span>○</span><span>○</span><span>○</span></span>
   <button id="listenBtn" class="secondary">Ouvir a música no Casio</button>
   <button id="fullBtn" class="secondary">Tela cheia</button>
+  </div></details>
 
   <div id="professorBubble" style="display:none;background:#fff;border:2px solid #d9ae55;border-radius:18px;padding:12px 16px;margin:10px 0;font-size:18px;line-height:1.5"><b>Professor:</b> <span id="professorSay"></span></div>
   <div class="card" style="padding:10px 16px;margin:10px 0">
@@ -176,11 +178,6 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
   </div>
 
   <div class="card">
-    <div class="legend">
-      <span><span class="dot" style="background:#9fe8bd"></span>Nota certa do acorde</span>
-      <span><span class="dot" style="background:#2fbf71"></span>Você acertou e está segurando</span>
-      <span><span class="dot" style="background:#ff8a7a"></span>Nota errada, solte essa tecla</span>
-    </div>
     <div class="keyboard" id="keyboard"></div>
     <div class="hand-panel">
       <div class="hand-stage">
@@ -202,8 +199,8 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
         <p class="small">Dedos curvos, como segurando uma bolinha. Pulso solto e ombro relaxado. A mão esquerda descansa por enquanto, ela entra na próxima fase.</p>
       </div>
     </div>
-    <div class="chat-panel">
-      <p class="chat-title">Chat do professor</p>
+    <details class="chat-panel"><summary style="cursor:pointer;font-weight:900;font-size:18px">Chat do professor</summary>
+      <p class="chat-title" style="display:none">Chat do professor</p>
       <p class="chat-note">Pergunta aqui sem sair do treino. Eu respondo na hora com base no acorde que está na tela. Se for uma dúvida maior, o botão de copiar monta a pergunta com o contexto para você colar na conversa com o Muse.</p>
       <div class="chat-log" id="chatLog"></div>
       <div class="chips">
@@ -218,7 +215,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
         <button id="chatSend">Perguntar</button>
         <button class="secondary" id="copyQuestion">Copiar para o Muse</button>
       </div>
-    </div>
+    </details>
     <div id="hitBanner" style="display:none;background:#2e7d32;color:#fff;font-size:24px;font-weight:900;text-align:center;border-radius:14px;padding:14px;margin:10px 0"></div>
     <p id="feedback">Olhe as teclas verdes no desenho. São elas que você procura no Casio, com os dedos 1, 3 e 5 da mão direita.</p>
   </div>
@@ -686,7 +683,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>48){
+    if(v && v.version>49){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
