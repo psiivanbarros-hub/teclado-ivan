@@ -89,7 +89,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 29 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 30 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -600,13 +600,18 @@ $("checkUpdate").onclick=async()=>{
   const label=$("checkUpdateLabel"), status=$("updateStatus");
   label.textContent="Procurando..."; status.style.display="none"; status.textContent="";
   try{
-    const reg=await navigator.serviceWorker.getRegistration();
-    if(reg){ await reg.update(); }
-    await new Promise(r=>setTimeout(r,1200));
-    const reg2=await navigator.serviceWorker.getRegistration();
-    if(reg2 && reg2.waiting){ status.textContent="Tem versão nova. Tocando em atualizar para você."; reg2.waiting.postMessage("SKIP_WAITING"); return; }
-    status.style.display="none"; status.textContent="";
-  }catch(e){ status.textContent="Não consegui procurar agora. Confere a internet e toca de novo."; }
+    const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
+    const v=await r.json();
+    if(v && v.version>30){
+      status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
+      if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
+      if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
+      location.replace(location.pathname+"?v="+v.version);
+      return;
+    }
+    const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+    if(reg){ await reg.update().catch(()=>{}); await new Promise(x=>setTimeout(x,800)); const reg2=await navigator.serviceWorker.getRegistration(); if(reg2&&reg2.waiting){reg2.waiting.postMessage("SKIP_WAITING");return;} }
+  }catch(e){ status.style.display="block"; status.textContent="Não consegui procurar agora. Confere a internet e toca de novo."; }
   label.textContent="Atualizar";
 };
 $("updateNow").onclick=async()=>{

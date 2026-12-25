@@ -1,5 +1,5 @@
 {
-  "version": 29,
+  "version": 30,
   "name": "Teclado do Ivan",
-  "notes": "Entrar com Google na aba Progresso, teoria completa e aba Progresso restaurada."
+  "notes": "Botao Atualizar confere a versao no servidor e forca a troca."
 }
