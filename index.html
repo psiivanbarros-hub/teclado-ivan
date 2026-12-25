@@ -77,12 +77,12 @@
 </head>
 <body>
 <main>
-  <div class="kicker">Teclado do Ivan · versão 6 · Casio CT-X5000</div>
-  <div id="updateBar" style="display:none;background:#eef6f0;border:1px solid #9fd8b4;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div class="kicker">Teclado do Ivan · versão 7 · Casio CT-X5000</div>
+  <div id="updateBar" style="display:none;color:#22304a;background:#eef6f0;border:1px solid #9fd8b4;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <span><b>Nova versão do app disponível.</b> Toque em atualizar, sem baixar nada de novo e sem perder seu progresso.</span>
     <button id="updateNow">Atualizar agora</button>
   </div>
-  <div id="installBar" style="display:none;background:#fff8ea;border:1px solid #e3d3a8;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div id="installBar" style="display:none;color:#22304a;background:#fff8ea;border:1px solid #e3d3a8;border-radius:14px;padding:12px 14px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <span><b>Instale o Teclado do Ivan neste computador.</b> Depois ele abre pelo ícone, igual a um programa.</span>
     <button id="installNow">Instalar o app</button>
   </div>
@@ -402,7 +402,10 @@ $("copyQuestion").onclick=async()=>{
 addChat("Oi, Ivan. Estou aqui dentro do treino. Se travar na mão, nos dedos ou na troca de acorde, pergunta aqui que eu te mostro o caminho na hora.","tutor");
 buildKeyboard(); renderSeq(); renderNow();
 let deferredInstall=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBar").style.display="flex";});
+const jaInstalado=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;if(!jaInstalado)$("installBar").style.display="flex";});
+window.addEventListener("appinstalled",()=>{$("installBar").style.display="none";deferredInstall=null;});
+if(jaInstalado)$("installBar").style.display="none";
 $("installNow").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; $("installBar").style.display="none"; };
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js").then(reg=>{
