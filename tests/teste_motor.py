@@ -10,6 +10,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Mudo, 
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_port}/"
 MIDI = '''const inp={state:"connected",name:"MIDI simulado"};
+if(!localStorage.tecladoIvanUltimo){localStorage.tecladoIvanUltimo="missao";localStorage.tecladoIvanMissao="Missão 1, os 4 acordes";}
 navigator.requestMIDIAccess=async()=>({inputs:new Map([[1,inp]]),outputs:new Map()});
 window.on=n=>inp.onmidimessage({data:[0x90,n,70]});window.off=n=>inp.onmidimessage({data:[0x80,n,0]});
 window.ch=a=>{a.forEach(on);a.forEach(off)};window.aula=async()=>{professorSay=async()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 1"))await zz(5)};window.zz=ms=>new Promise(r=>setTimeout(r,ms));
@@ -27,16 +28,16 @@ with sync_playwright() as p:
         c.add_init_script(MIDI + antes)
         c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort())
         pg = c.new_page(); pg.on("pageerror", lambda e: (falhas.append("erro JS"), print("ERRO JS", e)))
-        pg.goto(URL); pg.evaluate("connect()"); pg.wait_for_timeout(150); return pg
+        pg.goto(URL); pg.evaluate("connect();beatMs=()=>650"); pg.wait_for_timeout(150); return pg
 
     pg = nova()
     for i in range(4):
         r = pg.evaluate('''i=>{const ex=exercises[i];beginTraining("exercicio",ex.title,exerciseChords(ex));return ex.notes.map(([n,f],k)=>{step=k;renderSeq();renderNow();
-          const t=[...document.querySelectorAll(".target-key")];const verdes=[1,2,3,4,5].filter(d=>document.querySelector("#finger"+d+" .finger-shape").classList.contains("active"));
-          return t.length===1&&+t[0].dataset.midi===60+n&&t[0].querySelector(".finger").textContent===String(f)&&verdes.join()===String(f)&&document.querySelector("#handNote"+f).textContent===names[n%12]&&document.querySelector("#handList").innerText.includes("Dedo "+f+",")})}''', i)
+          const t=[...document.querySelectorAll(".target-key")];const verdes=(handNow=handGoal,drawHand(handNow),[1,2,3,4,5].filter(d=>document.querySelector("#unha"+d).classList.contains("on")));
+          return t.length===1&&+t[0].dataset.midi===60+n&&t[0].dataset.finger===String(f)&&document.querySelector("#nomes .alvo").textContent===names[n%12]&&verdes.join()===String(f)&&document.querySelector("#handList").innerText.includes("Dedo "+f+",")})}''', i)
         confere(f"exercício {i+1}: tecla, dedo e mão iguais em todas as notas", all(r), True)
     confere("orientação do exercício cita o dedo certo", pg.evaluate('''()=>{const ex=exercises[1];beginTraining("exercicio",ex.title,exerciseChords(ex));return document.querySelector("#feedback").textContent.includes("o dedo 2 da mão direita")}'''), True)
-    confere("acorde D mostra o dedo 3 na tecla preta", pg.evaluate('''()=>{beginTraining("musica","x",buildChords(["D"]));return [...document.querySelectorAll(".target-key .finger")].map(e=>e.textContent+getComputedStyle(e).display).sort()}'''), ["1flex","3flex","5flex"])
+    confere("acorde D mostra o dedo 3 na tecla preta", pg.evaluate('''()=>{beginTraining("musica","x",buildChords(["D"]));return [...document.querySelectorAll(".target-key")].map(e=>e.dataset.midi+":"+e.dataset.finger)}'''), ["62:1","66:3","69:5"])
 
     for bpm in (60, 72, 84, 96):
         for dur, estilo in ((.4, "solto"), (1.15, "ligado")):
@@ -59,8 +60,8 @@ with sync_playwright() as p:
     confere("tocar durante o exemplo não pontua", pg.evaluate('''()=>{ch([60,64,67]);ch([61]);return [midiHits,midiWrong]}'''), [0, 0])
 
     pg = nova()
-    confere("música não conclui missão", pg.evaluate('''async()=>{beginTraining("musica","Porque Ele Vive",buildChords(["C","F","G"]));for(let k=0;k<6;k++){ch(targetMidis(chords[step]));await zz(350)}await zz(1100);return [localStorage.tecladoIvanMissoesFeitas||null,!!document.querySelector("#missionDoneOverlay"),rounds]}'''), [None, False, 2])
-    confere("missão conclui com 2 voltas", pg.evaluate('''async()=>{beginTraining("missao","Missão 1, os 4 acordes",buildChords(["C","Am","F","G"]));for(let k=0;k<8;k++){ch(targetMidis(chords[step]));await zz(350)}await zz(1100);return [localStorage.tecladoIvanMissoesFeitas,document.querySelector("#missionDoneOverlay").style.display]}'''), ["[0]", "flex"])
+    confere("música não conclui missão", pg.evaluate('''async()=>{beginTraining("musica","Porque Ele Vive",buildChords(["C","F","G"]));for(let k=0;k<6;k++){ch(targetMidis(chords[step]));await zz(350)}await zz(1100);return [localStorage.tecladoIvanMissoesFeitas||null,document.body.dataset.estado,rounds]}'''), [None, "fim", 2])
+    confere("missão conclui com 2 voltas", pg.evaluate('''async()=>{beginTraining("missao","Missão 1, os 4 acordes",buildChords(["C","Am","F","G"]));for(let k=0;k<8;k++){ch(targetMidis(chords[step]));await zz(350)}await zz(1100);return [localStorage.tecladoIvanMissoesFeitas,document.body.dataset.estado]}'''), ["[0]", "concluida"])
 
     pg = nova()
     pg.evaluate('document.querySelector("#missionSelect").value=7;document.querySelector("#missionStart").click()'); pg.reload(); pg.wait_for_timeout(200)
@@ -76,8 +77,27 @@ with sync_playwright() as p:
     confere("médias antigas recomeçam e acertos ficam", pg.evaluate("[profile.chords.C.hits,profile.chords.C.wrong,profile.chords.C.timeTotal]"), [3, 2, 0])
     pg = nova()
     confere("todas as missões abrem", pg.evaluate('''async()=>{const bs=[...document.querySelectorAll("#aba-modulos .item button")];for(const x of bs){x.click();await zz(5)}stopLesson();return bs.length}'''), 30)
-    confere("todas as músicas abrem", pg.evaluate('''async()=>{let n=0;for(const x of document.querySelectorAll(".musica-item")){x.click();document.querySelector("#menuTrain").click();n++}stopLesson();return n}'''), 50)
+    confere("todas as músicas abrem", pg.evaluate('''async()=>{let n=0;for(const x of document.querySelectorAll(".musica-item")){x.click();document.querySelector("#menuTrain").click();n++}stopLesson();return n}'''), 57)
     confere("ouvir pelo piano usa a posição do desenho", pg.evaluate('''async()=>{const o=new Set();playChord=m=>m.forEach(x=>o.add(x));beginTraining("musica","x",buildChords(["Am"]));playSong();await zz(400);stopLesson();return [...o].sort()}'''), [57, 69, 72, 76])
+    # Primeiras músicas: notas e tempos iguais às fontes, tocadas do começo ao fim sem erro
+    fontes = {l.split("|")[0].strip(): l.split("|")[1].split() for l in (RAIZ/"tests/fontes_melodias.md").read_text("utf-8").splitlines() if l.count("|") == 1}
+    pg = nova()
+    obtido = pg.evaluate("""()=>Object.fromEntries(TRILHA.filter(t=>t.notas).map(t=>[t.titulo,melody(t).map(c=>"C.D.EF.G.A.B"[c.midis[0]-60]+c.beats+(c.rest?"+"+c.rest:""))]))""")
+    confere("melodias iguais às fontes, nota por nota", obtido, fontes)
+    confere("frases fecham compassos inteiros", pg.evaluate("TRILHA.filter(t=>t.notas).map(t=>melody(t).reduce((a,c)=>a+c.beats+c.rest,0)%4)"), [0, 0, 3, 0])
+    confere("tecla e dedo certos em todas as notas das melodias", pg.evaluate("""()=>TRILHA.filter(t=>t.notas).every(t=>{beginTraining("x","x",melody(t));return chords.every((c,k)=>{step=k;renderSeq();const a=[...document.querySelectorAll(".target-key")];const ok=a.length===1&&+a[0].dataset.midi===c.midis[0]&&+a[0].dataset.finger===c.finger;const mao=handTarget();return ok&&Math.abs(mao.x[c.finger-1]-keyX(c.midis[0]))<.01&&(c.finger===5||Math.abs(mao.x[0]-keyX(60))<.01)})})"""), True)
+    for i in range(4):
+        pg = nova()
+        confere(f"lição {i+1} tocada inteira conclui e abre a próxima", pg.evaluate("""async i=>{openStep(i);for(const c of chords.slice()){on(c.midis[0]);off(c.midis[0]);await zz(4)}await zz(60);const r=[midiHits===chords.length,midiWrong,document.body.dataset.estado,profile.passos];document.querySelector("#mainBtn").click();return [...r,document.querySelector("#trainTitle").textContent===TRILHA[i+1].titulo]}""", i), [True, 0, "concluida", [i], True])
+    pg = nova("localStorage.tecladoIvanUltimo='passo';")
+    confere("quem chega começa pela lição 1", pg.evaluate('document.querySelector("#trainTitle").textContent'), "Au clair de la lune")
+    confere("espaço começa e para", pg.evaluate("""async()=>{const k=()=>dispatchEvent(new KeyboardEvent("keydown",{code:"Space",key:" "}));k();await zz(50);const a=document.body.dataset.estado;k();return [a,document.body.dataset.estado,teaching]}"""), ["aula", "pronto", False])
+    confere("Ré no Fá maior orienta sem parar", pg.evaluate("""()=>{openStep(6);step=2;renderSeq();on(65);on(69);on(74);return document.querySelector("#linha").textContent}"""), "Ré não entra no Fá maior. Procure Dó com o dedo 5.")
+    confere("volta mostrada depois da primeira e na segunda", pg.evaluate("""async()=>{openStep(6);const toca=async n=>{for(let k=0;k<n;k++){ch(targetMidis(chords[step]));await zz(350)}await zz(1100);return document.querySelector("#missionProgress").textContent};const a=await toca(4);const b=await toca(1);return [a,b]}"""), ["Volta 1 de 2", "Volta 2 de 2"])
+    for w, h in ((1280, 680), (1440, 820), (1728, 1000), (1920, 1000)):
+        c = b.new_context(viewport={"width":w,"height":h}, service_workers="block"); c.add_init_script(MIDI)
+        c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
+        confere(f"aula cabe em {w} por {h}, sem rolar", g.evaluate("""()=>[0,2,6].every(i=>{openStep(i);return ["pronto","aula"].every(e=>{setState(e);setLine("Volta completa. O ponto de atenção foi o Fá maior. Encoste os dedos nas teclas antes de apertar.","prof");const f=document.querySelector(".folha");return document.documentElement.scrollHeight<=innerHeight&&f.scrollHeight<=f.clientHeight+1})})"""), True)
     # Voz do professor, com gravações de mentira (1 segundo de silêncio)
     import base64, io, json, re, wave
     buf = io.BytesIO(); w = wave.open(buf, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"\0\0"*24000); w.close()
@@ -97,7 +117,7 @@ with sync_playwright() as p:
             elif "127.0.0.1" in u: r.continue_()
             else: r.abort()
         c.route("**/*", rota); pg = c.new_page(); pg.on("pageerror", lambda e: (falhas.append("erro JS"), print("ERRO JS", e)))
-        pg.goto(URL); pg.evaluate("connect()"); pg.wait_for_timeout(500); return pg, vivos
+        pg.goto(URL); pg.evaluate("connect();beatMs=()=>650"); pg.wait_for_timeout(500); return pg, vivos
     AULA = """async()=>{playChord=()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 4"))await zz(20);await zz(650);
       const antes=sons.length;for(let k=0;k<4;k++){ch(targetMidis(chords[step]));if(k<3)await zz(2600)}const durante=sons.length-antes;await zz(3200);return [antes,durante,sons.length-antes,FALAS.voltaBoa.includes(sons.at(-1)),maxAtivos,robo]}"""
     pg, vivos = com_voz(True, False)
