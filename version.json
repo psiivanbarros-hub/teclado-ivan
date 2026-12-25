@@ -1,5 +1,5 @@
 {
-  "version": 27,
+  "version": 28,
   "name": "Teclado do Ivan",
-  "notes": "Botão Ouvir a música no Casio, acompanhamento completo pelo MIDI de saída."
+  "notes": "Login removido da tela, professor e treino sem senha."
 }

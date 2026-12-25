@@ -89,7 +89,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 27 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 28 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -521,14 +521,14 @@ initAuth();
 async function askTutor(q){
   const question=(q||"").trim(); if(!question) return;
   addChat(question,"me"); $("chatInput").value="";
-  if(supa&&supaUser){
+  if(supa){
     addChat("Pensando...","tutor");
     try{
       const {c,notes}=chordContext();
       const contexto={missao:"Missao 1, acordes C, Am, F, G",acorde_atual:c.name,notas:notes,dedos:"1, 3 e 5 mao direita",acordes_certos:midiHits,notas_erradas:midiWrong,ultima_tecla:lastMidiEvent,voltas:rounds,perfil:profile};
       const {data,error}=await supa.functions.invoke("professor-gemini",{body:{pergunta:question,contexto}});
       const log=$("chatLog"); if(log.lastChild) log.removeChild(log.lastChild);
-      if(!error&&data&&data.resposta){ addChat(data.resposta,"tutor"); try{await supa.from("duvidas").insert({user_id:supaUser.id,pergunta:question,resposta:data.resposta,contexto});}catch(e){} return; }
+      if(!error&&data&&data.resposta){ addChat(data.resposta,"tutor"); try{if(supaUser)await supa.from("duvidas").insert({user_id:supaUser.id,pergunta:question,resposta:data.resposta,contexto});}catch(e){} return; }
     }catch(e){ const log=$("chatLog"); if(log.lastChild&&log.lastChild.textContent==="Pensando...") log.removeChild(log.lastChild); }
   }
   setTimeout(()=>addChat(tutorAnswer(question),"tutor"),250);
