@@ -86,13 +86,29 @@ nav.abas{position:fixed;left:0;right:0;bottom:0;background:#fbf6ea;border-top:1p
 nav.abas button{background:none;border:0;color:#6b5a33;font-weight:800;font-size:14px;padding:8px 10px;border-radius:12px;cursor:pointer}
 nav.abas button.ativa{background:#d9ae55;color:#2f2408}
 body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max-width:1020px;padding:24px 28px 48px}body{font-size:18px}button{min-height:48px}nav.abas button{font-size:16px;padding:12px 16px}.keyboard{height:260px}}
-@media(max-width:700px){nav.abas button{font-size:13px;padding:10px 6px}}@media(min-width:1100px){main{max-width:1180px;padding:32px 36px 56px}.keyboard{height:300px}.target{font-size:76px}nav.abas{left:50%;right:auto;transform:translateX(-50%);bottom:18px;border:1px solid #ddc99e;border-radius:999px;padding:6px;box-shadow:0 8px 28px rgba(90,65,20,.18)}nav.abas button{padding:10px 20px;border-radius:999px}}</style>
+@media(max-width:700px){nav.abas button{font-size:13px;padding:10px 6px}}@media(min-width:1100px){main{max-width:1180px;padding:32px 36px 56px}.keyboard{height:300px}.target{font-size:76px}nav.abas{left:50%;right:auto;transform:translateX(-50%);bottom:18px;border:1px solid #ddc99e;border-radius:999px;padding:6px;box-shadow:0 8px 28px rgba(90,65,20,.18)}nav.abas button{padding:10px 20px;border-radius:999px}}
+  @media(min-width:1000px){
+    main{max-width:1280px;padding:10px 18px 90px}
+    h1{font-size:25px;margin:4px 0}
+    .card{padding:10px 14px;margin:8px 0}
+    .target{font-size:38px;display:inline-block;margin:0 12px 0 0;vertical-align:middle}
+    .notes{display:inline-block;font-size:19px;vertical-align:middle}
+    .seq{margin-top:8px}.step{padding:7px;font-size:19px}
+    .keyboard{height:175px}.black{height:100px}
+    .legend{margin:2px 0 8px;font-size:13px}
+    .hand-panel{grid-template-columns:215px 1fr;padding:8px 12px;margin-top:8px}
+    #virtualHand{max-height:205px}
+    .hand-title{font-size:19px}.hand-list{font-size:15px;line-height:1.45}
+    button{padding:9px 16px;font-size:15px}
+    #feedback{font-size:16px;margin:8px 0}
+  }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 32 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 33 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -126,6 +142,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
   <button id="reset" class="secondary">Reiniciar a volta</button>
   <button id="demoBtn" class="secondary">Ver demonstração</button>
   <button id="listenBtn" class="secondary">Ouvir a música no Casio</button>
+  <button id="fullBtn" class="secondary">Tela cheia</button>
 
   <div class="card" style="padding:10px 16px;margin:10px 0">
     <div class="status" id="status" style="font-size:16px">MIDI ainda não conectado.</div>
@@ -620,7 +637,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>32){
+    if(v && v.version>33){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -661,6 +678,8 @@ const listenBtn=document.getElementById("listenBtn"); if(listenBtn) listenBtn.on
 
 const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
+const fullBtn=document.getElementById("fullBtn"); if(fullBtn)fullBtn.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});};
+
 }
 </script>
 </body>
