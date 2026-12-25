@@ -1,5 +1,5 @@
 {
-  "version": 44,
+  "version": 45,
   "name": "Teclado do Ivan",
-  "notes": "Aula com o professor, exemplo, contagem e tempo."
+  "notes": "Professor dentro das missoes, voz ligada por padrao."
 }
