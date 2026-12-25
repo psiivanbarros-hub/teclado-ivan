@@ -12,7 +12,7 @@ URL = f"http://127.0.0.1:{srv.server_port}/"
 MIDI = '''const inp={state:"connected",name:"MIDI simulado"};
 navigator.requestMIDIAccess=async()=>({inputs:new Map([[1,inp]]),outputs:new Map()});
 window.on=n=>inp.onmidimessage({data:[0x90,n,70]});window.off=n=>inp.onmidimessage({data:[0x80,n,0]});
-window.ch=a=>{a.forEach(on);a.forEach(off)};window.zz=ms=>new Promise(r=>setTimeout(r,ms));
+window.ch=a=>{a.forEach(on);a.forEach(off)};window.aula=async()=>{professorSay=async()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 1"))await zz(5)};window.zz=ms=>new Promise(r=>setTimeout(r,ms));
 if(!localStorage.tecladoIvanVoz)localStorage.tecladoIvanVoz="off";'''
 falhas = []
 def confere(nome, obtido, esperado):
@@ -67,10 +67,10 @@ with sync_playwright() as p:
     confere("recarregar mantém a missão", pg.evaluate('[document.querySelector("#trainTitle").textContent,currentMissionIdx,chords.map(c=>c.name).join()]'), ["Missão 8, tom de Sol", 7, "G,C,D,Em"])
 
     pg = nova()
-    r = pg.evaluate('''async()=>{startGuidedLesson("x");await zz(1400+2600*4+600+650*4+400);const antes=midiHits;ch([60,64,67]);return [antes,midiHits,profile.chords.C.timeTotal]}''')
+    r = pg.evaluate('''async()=>{await aula();await zz(650*4+400);const antes=midiHits;ch([60,64,67]);return [antes,midiHits,profile.chords.C.timeTotal]}''')
     confere("hesitação não inclui a aula", [r[0], r[1], r[2] < 1500], [0, 1, True])
     pg = nova()
-    r = pg.evaluate('''async()=>{startGuidedLesson("x");await zz(1400+2600*4+600+650*4-80);ch([60,64,67]);await zz(300);return [midiHits,midiWrong,chords[step].name]}''')
+    r = pg.evaluate('''async()=>{await aula();await zz(650*4-80);ch([60,64,67]);await zz(300);return [midiHits,midiWrong,chords[step].name]}''')
     confere("entrar no tempo 1, levemente adiantado, conta", r, [1, 0, "Am"])
     pg = nova('if(!localStorage.tecladoIvanPerfil)localStorage.tecladoIvanPerfil=JSON.stringify({chords:{C:{hits:3,wrong:2,timeTotal:50000}}});')
     confere("médias antigas recomeçam e acertos ficam", pg.evaluate("[profile.chords.C.hits,profile.chords.C.wrong,profile.chords.C.timeTotal]"), [3, 2, 0])
@@ -78,6 +78,38 @@ with sync_playwright() as p:
     confere("todas as missões abrem", pg.evaluate('''async()=>{const bs=[...document.querySelectorAll("#aba-modulos .item button")];for(const x of bs){x.click();await zz(5)}stopLesson();return bs.length}'''), 30)
     confere("todas as músicas abrem", pg.evaluate('''async()=>{let n=0;for(const x of document.querySelectorAll(".musica-item")){x.click();document.querySelector("#menuTrain").click();n++}stopLesson();return n}'''), 50)
     confere("ouvir pelo piano usa a posição do desenho", pg.evaluate('''async()=>{const o=new Set();playChord=m=>m.forEach(x=>o.add(x));beginTraining("musica","x",buildChords(["Am"]));playSong();await zz(400);stopLesson();return [...o].sort()}'''), [57, 69, 72, 76])
+    # Voz do professor, com gravações de mentira (1 segundo de silêncio)
+    import base64, io, json, re, wave
+    buf = io.BytesIO(); w = wave.open(buf, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"\0\0"*24000); w.close()
+    falas = json.loads(re.search(r"/\*FALAS_INICIO\*/(.*?)/\*FALAS_FIM\*/", (RAIZ/"index.html").read_text("utf-8"), re.S).group(1))
+    acordes = falas.pop("_acordes"); textos = [t.replace("{acorde}", a) for l in falas.values() for t in l for a in (acordes.values() if "{acorde}" in t else [""])]
+    confere("falas sem travessão e sem repetição", [any(c in t for t in textos for c in "\u2013\u2014"), len(textos) == len(set(textos))], [False, True])
+    def com_voz(gravadas, vivo):
+        c = b.new_context(viewport={"width":1440,"height":900}, service_workers="block"); vivos = []
+        c.add_init_script(MIDI.replace('"off"', '"on"') + """window.sons=[];window.ativos=0;window.maxAtivos=0;window.robo=0;if(window.speechSynthesis)speechSynthesis.speak=()=>robo++;
+          window.Audio=class{constructor(u){this.u=u}play(){sons.push(document.querySelector("#professorSay").textContent);ativos++;maxAtivos=Math.max(maxAtivos,ativos);this.on=true;this.t=setTimeout(()=>{this.fim();this.onended&&this.onended()},300);return Promise.resolve()}fim(){if(this.on){this.on=false;ativos--}}pause(){clearTimeout(this.t);this.fim()}};""")
+        def rota(r):
+            u = r.request.url
+            if u.endswith("/voz/indice.json"): r.fulfill(json={t: "teste.wav" for t in textos} if gravadas else {})
+            elif u.endswith("/voz/teste.wav"): r.fulfill(body=buf.getvalue(), content_type="audio/wav")
+            elif "voz-professor" in u:
+                vivos.append(u); r.fulfill(json={"audio": base64.b64encode(b"\0\0"*2400).decode()}, headers={"access-control-allow-origin":"*"}) if vivo else r.abort()
+            elif "127.0.0.1" in u: r.continue_()
+            else: r.abort()
+        c.route("**/*", rota); pg = c.new_page(); pg.on("pageerror", lambda e: (falhas.append("erro JS"), print("ERRO JS", e)))
+        pg.goto(URL); pg.evaluate("connect()"); pg.wait_for_timeout(500); return pg, vivos
+    AULA = """async()=>{playChord=()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 4"))await zz(20);await zz(650);
+      const antes=sons.length;for(let k=0;k<4;k++){ch(targetMidis(chords[step]));if(k<3)await zz(2600)}const durante=sons.length-antes;await zz(3200);return [antes,durante,sons.length-antes,FALAS.voltaBoa.includes(sons.at(-1)),maxAtivos,robo]}"""
+    pg, vivos = com_voz(True, False)
+    confere("aula: 2 falas antes, silêncio tocando, 1 comentário no fim, uma voz por vez, sem robô", pg.evaluate(AULA), [2, 0, 1, True, 1, 0])
+    confere("com gravações, nenhuma chamada paga", len(vivos), 0)
+    confere("erro no F vira um único ajuste sobre o F", pg.evaluate("""async()=>{beginTraining("musica","x",buildChords(["C","F"]));window.guidedLesson=true;sons.length=0;ch([60,64,67]);await zz(500);ch([66]);ch([65,69,72]);await zz(3000);return sons}"""), ["Volta completa. O ponto de atenção foi o Fá maior. Encoste os dedos nas teclas antes de apertar."])
+    confere("tocar interrompe a fala", pg.evaluate("""async()=>{studentTurn();professorSay(phrase(FALAS.suaVez));await zz(100);const a=ativos;on(60);const b=ativos;off(60);return [a,b]}"""), [1, 0])
+    confere("quem emenda a volta seguinte não é interrompido", pg.evaluate("""async()=>{beginTraining("musica","x",buildChords(["C","F"]));window.guidedLesson=true;sons.length=0;for(let k=0;k<6;k++){ch(targetMidis(chords[step]));await zz(1800)}const n=sons.length;return n}"""), 0)
+    pg, vivos = com_voz(False, True)
+    confere("sem gravação, usa a voz de IA ao vivo", [pg.evaluate("""async()=>{await professorSay("Teste.");return [sons.length,robo]}"""), len(vivos)], [[1, 0], 1])
+    pg, vivos = com_voz(False, False)
+    confere("sem IA, mostra só o texto e a aula segue", pg.evaluate("""async()=>{let a=0;playChord=()=>a++;startGuidedLesson();await zz(5500);return [sons.length,robo,a>0,FALAS.abertura.includes(document.querySelector("#professorSay").textContent)]}"""), [0, 0, True, True])
     if len(sys.argv) > 1:
         pg = nova(); pg.evaluate('()=>{const ex=exercises[2];beginTraining("exercicio",ex.title,exerciseChords(ex));step=4;renderSeq();renderNow()}'); pg.screenshot(path=sys.argv[1], full_page=True)
     b.close()

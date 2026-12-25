@@ -109,7 +109,7 @@ body{padding-bottom:84px}@media(min-width:700px) and (max-width:1100px){main{max
 <body>
 <main>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="kicker">Teclado do Ivan · versão 50 · Casio CT-X5000</div>
+    <div class="kicker">Teclado do Ivan · versão 51 · Casio CT-X5000</div>
     <button id="checkUpdate" title="Procurar atualização do app" aria-label="Procurar atualização do app" style="display:inline-flex;align-items:center;gap:8px;background:#f7ecd2;color:#57431f;border:1px solid #cbb27c;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9973f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="checkUpdateLabel">Atualizar</span>
@@ -349,16 +349,17 @@ let training = {kind:"missao", title:"Missão 1, os 4 acordes"};
 let viewHold = null, holdTimer = null, bannerTimer = null;
 let carried = new Set(), carriedKey = "", freshNote = false;
 let teaching = false, lessonId = 0;
+let turn = {gaps:[],wrong:{},wrongTotal:0}, mission = {hits:0,wrong:0};
 let lastDone = null; // último acorde fechado, para reconhecer o resto da mesma descida de mão
 const chordKey = c => c.pcs.join("-");
 const shownStep = () => viewHold!==null ? viewHold : step;
 const buildChords = list => list.map(c=>({name:c,label:c,notes:chordMap[c].map(pc=>names[pc]).join(", "),pcs:chordMap[c]}));
 function clearHold(){ clearTimeout(holdTimer); viewHold=null; }
-function stopLesson(){ lessonId++; teaching=false; listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; }
+function stopLesson(){ lessonId++; teaching=false; listenTimers.forEach(clearTimeout); listenTimers=[]; clearHold(); clearTimeout(bannerTimer); $("hitBanner").style.display="none"; stopVoice(); }
 // Vez do aluno: zera o tempo para não contar a fala e o exemplo do professor como hesitação.
-function studentTurn(delay){ teaching=false; clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=Date.now()+(delay||0); lastHitAt=0; renderSeq(); renderNow(); feedbackForHeld(); }
+function studentTurn(delay){ teaching=false; clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=Date.now()+(delay||0); newTurn(); renderSeq(); renderNow(); feedbackForHeld(); }
 function beginTraining(kind,title,list){
-  stopLesson(); training={kind,title}; chords=list;
+  stopLesson(); training={kind,title}; chords=list; mission={hits:0,wrong:0};
   window.missionRounds=0; if(kind==="missao") localStorage.setItem("tecladoIvanMissionRounds","0");
   $("trainTitle").textContent=title; $("missionProgress").textContent=kind==="missao"?"Volta 0 de 2":"";
   studentTurn();
@@ -510,12 +511,13 @@ function showNext(roundDone){
   renderSeq(); renderNow();
   if(roundDone) missionRoundDone();
 }
-let pendingRound = false;
+let pendingRound = false, finishedTurn = null;
 function check(){
   if(teaching || !freshNote) return;
   const done = chords[step], pcs = new Set(countedNotes().map(n=>n%12));
   if(pcs.size===done.pcs.length && done.pcs.every(p=>pcs.has(p))){
     const now = Date.now(), cp = chordProfile(done.name), doneStep = step;
+    if(doneStep>0) turn.gaps.push({name:done.name,s:Math.max(0,now-chordStartedAt)/1000}); mission.hits++;
     midiHits++; midiStreak++; cp.hits++; cp.timedHits=(cp.timedHits||0)+1; cp.timeTotal += Math.max(0,now-chordStartedAt); chordStartedAt=now;
     // O próximo alvo já vale agora. Quem toca no tempo não perde nota.
     carried=new Set(held); carriedKey=chordKey(done); freshNote=false; lastDone=done.finger?null:{pcs:done.pcs,at:now}; step=(step+1)%chords.length;
@@ -525,8 +527,8 @@ function check(){
     const banner = $("hitBanner");
     banner.textContent = "✓ Acertou " + (done.finger ? "a nota " : "o ") + done.name; banner.style.display = "block";
     clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ banner.style.display="none"; },1000);
+    if(pendingRound){ finishedTurn=turn; newTurn(); }
     if(done.finger){ showNext(pendingRound); return; }
-    if(window.guidedLesson) professorTiming(done.name);
     viewHold=doneStep;
     $("feedback").textContent = "Acorde certo, Ivan. Respire, solte as teclas e prepare a mão para o próximo.";
     renderSeq(); renderNow();
@@ -542,11 +544,12 @@ function onMidi(event){
     // Notas em comum podem fechar o acorde antes de a mão terminar de descer. O resto não é erro.
     const tail = lastDone && Date.now()-lastDone.at<300 && lastDone.pcs.includes(note%12);
     if(tail) carried.add(note);
+    if(!teaching) studentPlayed();
     if(!teaching && !tail && !held.has(note)){
       if(viewHold!==null) showNext(pendingRound);
       const pc=note%12, target=chords[step]; freshNote=true; profile.velocities.push(velocity); if(profile.velocities.length>200) profile.velocities.shift();
       if(target.pcs.includes(pc)){ lastMidiEvent=names[pc]+" certa em "+target.name; }
-      else { midiWrong++; midiStreak=0; lastMidiEvent=names[pc]+" errada, não entra em "+target.name; chordProfile(target.name).wrong++; profile.wrongNotes[names[pc]]=(profile.wrongNotes[names[pc]]||0)+1; professorInsight(); }
+      else { midiWrong++; midiStreak=0; lastMidiEvent=names[pc]+" errada, não entra em "+target.name; chordProfile(target.name).wrong++; mission.wrong++; turn.wrongTotal++; turn.wrong[target.name]=(turn.wrong[target.name]||0)+1; if(window.guidedLesson && turn.wrong[target.name]===2) sayWhenQuiet(FALAS.erroRepetido,900); profile.wrongNotes[names[pc]]=(profile.wrongNotes[names[pc]]||0)+1; professorInsight(); }
       saveProfile(); renderMidiStats();
     }
     held.add(note);
@@ -725,7 +728,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>50){
+    if(v && v.version>51){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
@@ -787,7 +790,7 @@ $("menuTrain").onclick=()=>{
     $("songTitle").textContent="Treino guiado: "+title;
     $("songInfo").textContent="Sequência "+list.join(", ")+". A demonstração animada começa agora, com som e teclas acendendo. Depois dela, toque você no Casio.";
     $("feedback").textContent="Assistindo à demonstração de "+title+". Depois é sua vez no Casio.";
-    const id=lessonId;setTimeout(()=>{if(id===lessonId)runDemo();},400);
+    const id=lessonId;setTimeout(()=>{if(id===lessonId)demoLesson();},400);
   }else{
     $("songTitle").textContent=title;
     $("songInfo").textContent="Esta música usa acordes de um módulo mais adiante: "+list.join(", ")+". Ela entra no treino guiado quando você chegar lá. Escolha uma do nível inicial para treinar agora.";
@@ -886,11 +889,12 @@ window.currentMissionIdx=window.currentMissionIdx||0;window.missionRounds=Number
 const missionStory=[["Você aprendeu os 4 acordes que sustentam a maior parte dos louvores, C, Am, F e G, com a mão direita nos dedos 1, 3 e 5.", "Agora que a mão sabe onde pousar, a Missão 2 mostra o mapa inteiro do teclado, para você nunca mais se perder procurando uma nota."], ["Você aprendeu a se localizar no teclado pelos grupos de teclas pretas e a achar qualquer Dó.", "Com o mapa na cabeça, a Missão 3 traz a mão esquerda com a nota grave, que é o chão sobre o qual o louvor se apoia."], ["Você aprendeu a fundamental na mão esquerda junto com o acorde da direita, as duas mãos trabalhando juntas.", "Agora a Missão 4 coloca isso no tempo, trocando de acorde sem parar a contagem, como acontece na música de verdade."], ["Você aprendeu a trocar de acorde no tempo 1, mantendo o ritmo vivo.", "Com ritmo firme, a Missão 5 vira música de verdade, com Deus Me Ama girando nos acordes que você já domina."], ["Você tocou uma música inteira com poucos acordes e sentiu os graus 1 e 4 conversando.", "A Missão 6 amplia para a volta completa de Poderoso Deus, com os 4 acordes da Missão 1 em forma de louvor."], ["Você fechou a primeira volta completa de louvor, graus 1, 6, 4 e 5, a volta mais usada da música gospel.", "A Missão 7 completa o campo harmônico de Dó maior com Dm e Em, abrindo dezenas de músicas novas."], ["Você aprendeu Dm e Em e completou os acordes de Dó maior, tudo em teclas brancas.", "A Missão 8 muda de tom pela primeira vez, para Sol maior, onde aparece a primeira tecla preta, o Fá sustenido."], ["Você entrou no tom de Sol, com G, C, D e Em, e a mão aprendeu a conviver com tecla preta.", "A Missão 9 transforma acorde solto em acompanhamento, com respiração e dinâmica, do jeito que se toca para alguém cantar."], ["Você aprendeu a acompanhar com leveza, acorde no tempo 1 e repetição suave no tempo 3.", "A Missão 10 junta melodia e acorde, para a mão direita cantar a música enquanto acompanha."], ["Você tocou melodia com harmonia junta, como em Noite Feliz e Porque Ele Vive.", "A Missão 11 tira o desenho de apoio e ensina a ler a cifra direto, que é como as músicas chegam até você."], ["Você aprendeu a ler cifra e tocar sem depender do desenho das teclas.", "A Missão 12 é o destino do módulo inicial: tocar em família, acompanhando quem canta, escolhendo o tom para a voz."], ["Você tocou três músicas seguidas acompanhando quem canta. O módulo inicial está cumprido.", "O módulo intermediário começa com inversões, para trocar de acorde sem saltar a mão, com som mais bonito e ligado."], ["Você aprendeu inversões, trocando de acorde com a mão quase parada.", "Agora vêm os acordes de adoração, com sétima e suspensos, o som característico do louvor contemporâneo."], ["Você aprendeu o som da adoração, C7M, Am7, F7M e Gsus, com a mão em quatro notas.", "A próxima missão transforma esses acordes em dedilhado, o acompanhamento que embala a música."], ["Você aprendeu dedilhado simples, quebrando o acorde em arpejo com a mão direita.", "Agora o campo harmônico em vários tons, para entender por que os acordes se encaixam e prever a próxima troca."], ["Você entendeu os graus 1, 4, 5 e 6 em Dó, Sol, Ré e Lá maior.", "Com isso, a transposição fica fácil: mudar a música de tom para caber na voz de quem canta em casa."], ["Você aprendeu a transpor, subindo e descendo todos os acordes juntos.", "A próxima missão cuida do ritmo do acompanhamento, balada, pop e adoração lenta."], ["Você aprendeu os ritmos principais do louvor no acompanhamento.", "Agora o baixo andando, com a mão esquerda ligando um acorde ao outro com fundamental e quinta."], ["Você aprendeu o baixo andando e a mão esquerda ganhou movimento.", "A próxima missão treina leitura e ouvido juntos, para tirar a volta de acordes de uma música nova."], ["Você aprendeu a tirar voltas de ouvido, reconhecendo a função de cada grau.", "Agora o repertório intermediário, com Oceanos, Lugar Secreto e Bondade de Deus em dedilhado."], ["Você tocou repertório intermediário com dedilhado e dinâmica.", "A última missão do módulo é acompanhar sem cifra, de memória, variando a intensidade como quem conta uma história."], ["Você acompanhou sem cifra, de memória. O módulo intermediário está cumprido.", "O módulo avançado abre a harmonia estendida, com nonas e cores novas para os acordes que você já conhece."], ["Você aprendeu acordes estendidos, com nona e décima primeira colorindo a harmonia.", "Agora passagens e baixos invertidos, ligando acordes com condução de vozes elegante."], ["Você aprendeu passagens e baixos que conduzem a música com suavidade.", "A próxima missão é o empréstimo modal, acordes de fora do campo usados com intenção e emoção."], ["Você aprendeu o empréstimo modal e o efeito que ele causa na música.", "Agora o improviso, preenchendo os espaços entre as frases do canto sem atropelar quem canta."], ["Você aprendeu a improvisar preenchimentos com a escala do acorde.", "A próxima missão junta tudo em arranjo próprio, com introdução, dinâmica e final pensados por você."], ["Você montou um arranjo próprio, do começo ao fim.", "Agora a leitura avançada, partitura e cifra ao mesmo tempo, com ritmo preciso."], ["Você aprendeu leitura avançada, unindo partitura, cifra e ritmo.", "A próxima missão é tirar uma música nova completa de ouvido, tom, acordes e melodia."], ["Você tirou uma música completa de ouvido, com análise harmônica.", "A última missão é o repertório avançado, com a harmonia completa das suas referências."], ["Você tocou repertório avançado com harmonia completa. A trilha inteira está cumprida, Ivan.", "Daqui em diante é repertório e liberdade: escolha músicas na aba Músicas, revisite missões e toque em família. Eu continuo aqui como seu professor."]];
 function missionRoundDone(){
   // Música e exercício são treino livre: contam volta, mas não concluem missão.
-  if(training.kind!=="missao"){ $("feedback").textContent="Volta completa em "+training.title+". Pode repetir ou voltar para a sua missão."; return; }
+  if(training.kind!=="missao"){ roundComment(); $("feedback").textContent="Volta completa em "+training.title+". Pode repetir ou voltar para a sua missão."; return; }
   window.missionRounds=(window.missionRounds||0)+1;localStorage.setItem("tecladoIvanMissionRounds",String(window.missionRounds));var mp=$("missionProgress");if(mp)mp.textContent="Volta "+Math.min(window.missionRounds,2)+" de 2";
   const goal=2;
   if(window.missionRounds<goal){
     $("feedback").textContent="Volta completa, Ivan. Mais uma volta igual e a missão está concluída.";
+    roundComment();
     return;
   }
   window.missionRounds=0;localStorage.setItem("tecladoIvanMissionRounds","0");
@@ -923,7 +927,7 @@ function missionRoundDone(){
    +'<button id="doneRepeat" style="background:#f1e7d2;border:2px solid #ddc99e;border-radius:999px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer">Repetir esta missão</button>'
    +'<button id="doneModules" style="background:#fff;border:2px solid #ddc99e;border-radius:999px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer">Ver os módulos</button>'
    +'</div></div>';
-  ov.style.display="flex";if(typeof fluencyReport==="function")setTimeout(fluencyReport,600);
+  ov.style.display="flex";missionComment();
   const close=()=>{ov.style.display="none";};
   if(nextTitle)$("doneNext").onclick=()=>{close();const b=items[idx+1].querySelector("button");if(b)b.click();};
   $("doneRepeat").onclick=close;
@@ -932,7 +936,7 @@ function missionRoundDone(){
 
 
 // Aula com o professor: eu toco, você observa, depois você toca no tempo
-let audioCtx=null,voiceOn=localStorage.getItem("tecladoIvanVoz")!=="off",lastHitAt=0;
+let audioCtx=null,voiceOn=localStorage.getItem("tecladoIvanVoz")!=="off";
 function beep(freq,dur,vol){
   try{
     audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
@@ -944,26 +948,172 @@ function beep(freq,dur,vol){
   }catch(e){}
 }
 function playChord(midis){midis.forEach(m=>beep(440*Math.pow(2,(m-69)/12),1.1,.16));}
-const voiceCache={};
-async function professorSay(text){
-  $("professorBubble").style.display="block";
-  $("professorSay").textContent=text;
-  if(!voiceOn) return;
-  try{
-    let audio=voiceCache[text];
-    if(!audio){
-      const r=await fetch("https://igzjepswvrbzsbwxfcnq.supabase.co/functions/v1/voz-professor",{method:"POST",headers:{"Content-Type":"application/json","apikey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlnemplcHN3dnJienNid3hmY25xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxODQxNTcsImV4cCI6MjExMzc2MDE1N30.Jt3voPMfltgW6mzqxrYCBi70Fe2A8P553o2in39u0Gc","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlnemplcHN3dnJienNid3hmY25xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxODQxNTcsImV4cCI6MjExMzc2MDE1N30.Jt3voPMfltgW6mzqxrYCBi70Fe2A8P553o2in39u0Gc"},body:JSON.stringify({text})});
-      const data=await r.json();
-      if(!data.audio) throw new Error("sem audio");
-      audio=data.audio; voiceCache[text]=audio;
-    }
-    const raw=atob(audio); const pcm=new Uint8Array(raw.length);
-    for(let i=0;i<raw.length;i++) pcm[i]=raw.charCodeAt(i);
-    const wav=new Blob([wavHeader(pcm.length,24000),pcm],{type:"audio/wav"});
-    const player=new Audio(URL.createObjectURL(wav));
-    await player.play();
-  }catch(e){ speakLocal(text); }
+// Falas fixas do professor. Este bloco é JSON puro: ferramentas/gerar_vozes.py lê daqui o que gravar.
+// {acorde} é trocado pelo nome falado do acorde. Mudou um texto, precisa gravar de novo.
+const FALAS =
+/*FALAS_INICIO*/
+{
+  "abertura": [
+    "Vamos juntos, Ivan. Primeiro eu toco e você só observa. Olhe a mão e sinta onde o tempo 1 cai.",
+    "Ivan, fique à vontade. Eu toco uma volta inteira e você escuta, sem tocar ainda.",
+    "Solte os ombros, Ivan. Ouça a volta uma vez comigo antes de tocar."
+  ],
+  "prepare": [
+    "Agora é com você. Pouse a mão sobre o primeiro acorde. Eu conto quatro e você entra.",
+    "Sua vez, Ivan. Prepare a mão no primeiro acorde e entre depois da contagem."
+  ],
+  "suaVez": [
+    "Sua vez, Ivan. Toque no seu tempo, sem pressa. Eu fico ouvindo."
+  ],
+  "suaVezExercicio": [
+    "Sua vez, Ivan. Uma nota por tempo, falando o nome de cada uma em voz alta."
+  ],
+  "voltaBoa": [
+    "Muito bem, Ivan. A volta saiu limpa e a mão chegou na hora.",
+    "Isso soou como música. Guarde essa calma para a próxima volta.",
+    "Boa volta. As trocas ficaram firmes, continue respirando.",
+    "Gostei, Ivan. Você manteve o caminho sem se perder."
+  ],
+  "voltaCorrida": [
+    "As notas estão certas, mas você correu. Na próxima, respire nos tempos 2, 3 e 4 e troque só no tempo 1.",
+    "Acordes certos, Ivan. Agora deixe cada um soar até o quarto tempo antes de trocar."
+  ],
+  "voltaErro": [
+    "Volta completa. O ponto de atenção foi o {acorde}. Encoste os dedos nas teclas antes de apertar."
+  ],
+  "voltaDemora": [
+    "Notas certas. A mão demorou para chegar no {acorde}. Comece a preparar esse acorde no tempo 3."
+  ],
+  "exercicioBom": [
+    "Muito bem. O som ficou parelho e a mão continuou solta.",
+    "Boa, Ivan. Repita mais uma vez, com o mesmo peso em cada dedo."
+  ],
+  "exercicioErro": [
+    "Algumas notas escaparam, e isso faz parte. Repita mais devagar, um dedo de cada vez."
+  ],
+  "erroRepetido": [
+    "Pare um instante. Solte a mão, olhe as teclas verdes e monte sem pressa."
+  ],
+  "pausa": [
+    "Estou aqui, Ivan. Respire, encontre a primeira tecla verde e continue quando quiser."
+  ],
+  "missaoBoa": [
+    "Missão concluída, Ivan. A mão está segura, pode seguir para a próxima.",
+    "Muito bem, Ivan. Missão concluída, com boa segurança nas trocas."
+  ],
+  "missaoRepetir": [
+    "Missão concluída. Antes de avançar, eu repetiria mais uma vez, devagar e com o metrônomo, para firmar a mão."
+  ],
+  "vozLigada": [
+    "Pronto, Ivan. Eu falo com você durante a aula."
+  ],
+  "metronomo": [
+    "Metrônomo ligado, Ivan. O tempo 1 é o verde e mais forte. Troque de acorde nele."
+  ],
+  "exercicio1": [
+    "Aquecimento, Ivan. Mão direita com um dedo em cada tecla, Dó, Ré, Mi, Fá, Sol. Fale o nome de cada nota em voz alta enquanto toca."
+  ],
+  "exercicio2": [
+    "Agora os dedos mais travados, o 2 e o 4. Toque Ré e Fá alternando, devagar, com a mão solta e o pulso relaxado."
+  ],
+  "exercicio3": [
+    "Escala de Dó maior completa. Subindo, o polegar passa por baixo depois do Mi. Descendo, o dedo 3 cruza por cima. Devagar, sem torcer o pulso."
+  ],
+  "exercicio4": [
+    "Padrão Hanon suave. Dó, Mi, Fá, Sol, Lá, e volta. Sempre devagar e com som igual em todos os dedos."
+  ],
+  "_acordes": {
+    "C": "Dó maior", "Am": "Lá menor", "F": "Fá maior", "G": "Sol maior", "Dm": "Ré menor", "Em": "Mi menor",
+    "D": "Ré maior", "A": "Lá maior", "E": "Mi maior", "Bm": "Si menor", "Bb": "Si bemol maior", "Fm": "Fá menor"
+  }
 }
+/*FALAS_FIM*/
+;
+const VOICE_CACHE="teclado-ivan-vozes";
+const lastPhrase={}, liveVoice={};
+let voiceIndex={}, voiceToken=0, voicePlayer=null, voiceDone=null, quietTimer=null, pauseTimer=null;
+// Escolhe uma variação sem repetir a última usada.
+function phrase(list,chord){
+  const key=list[0]; let i=Math.floor(Math.random()*list.length);
+  if(list.length>1 && i===lastPhrase[key]) i=(i+1)%list.length;
+  lastPhrase[key]=i;
+  return list[i].replace("{acorde}",FALAS._acordes[chord]||chord||"");
+}
+async function voiceFile(name){
+  const url="voz/"+name;
+  if(!window.caches) return (await fetch(url)).blob();
+  const box=await caches.open(VOICE_CACHE); let hit=await box.match(url);
+  if(!hit){ const r=await fetch(url); if(!r.ok) throw new Error("gravação ausente"); await box.put(url,r.clone()); hit=r; }
+  return hit.blob();
+}
+async function liveVoiceBlob(text){
+  if(liveVoice[text]) return liveVoice[text];
+  const stop=new AbortController(), limit=setTimeout(()=>stop.abort(),8000);
+  try{
+    const r=await fetch(SUPA_URL+"/functions/v1/voz-professor",{method:"POST",signal:stop.signal,headers:{"Content-Type":"application/json","apikey":SUPA_ANON,"Authorization":"Bearer "+SUPA_ANON},body:JSON.stringify({text})});
+    const data=await r.json(); if(!data.audio) throw new Error("sem audio");
+    const raw=atob(data.audio), pcm=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++) pcm[i]=raw.charCodeAt(i);
+    return liveVoice[text]=new Blob([wavHeader(pcm.length,24000),pcm],{type:"audio/wav"});
+  } finally { clearTimeout(limit); }
+}
+function stopVoice(){
+  voiceToken++; clearTimeout(quietTimer); clearTimeout(pauseTimer);
+  if(voicePlayer){ voicePlayer.pause(); voicePlayer=null; }
+  if(voiceDone){ const end=voiceDone; voiceDone=null; end(); }
+}
+// Uma fala por vez. Ordem: gravação, voz de IA ao vivo e, se nada responder, só o texto.
+// Devolve uma promessa que termina junto com a fala, para a aula esperar o professor.
+async function professorSay(text){
+  stopVoice(); const token=voiceToken;
+  $("professorBubble").style.display="block"; $("professorSay").textContent=text;
+  const reading=()=>new Promise(done=>{ voiceDone=done; setTimeout(done,Math.min(4000,900+text.length*22)); });
+  if(!voiceOn) return reading();
+  let url=null;
+  try{
+    let blob=null;
+    if(voiceIndex[text]) blob=await voiceFile(voiceIndex[text]).catch(()=>null);
+    if(!blob) blob=await liveVoiceBlob(text);
+    if(token!==voiceToken) return;
+    url=URL.createObjectURL(blob); const player=voicePlayer=new Audio(url);
+    await new Promise((done,fail)=>{ voiceDone=done; player.onended=done; player.onerror=fail; player.play().catch(fail); });
+  }catch(e){ if(token===voiceToken) return reading(); }
+  finally{ if(url) URL.revokeObjectURL(url); }
+}
+// Só fala se o aluno parar de tocar. Enquanto ele toca, o professor escuta.
+function sayWhenQuiet(list,wait,chord){
+  clearTimeout(quietTimer); const text=phrase(list,chord);
+  quietTimer=setTimeout(()=>{ if(!teaching) professorSay(text); },wait);
+}
+function studentPlayed(){
+  stopVoice();
+  if(window.guidedLesson && !turn.paused) pauseTimer=setTimeout(()=>{ if(!teaching && !held.size && (step>0||turn.wrongTotal)){ turn.paused=true; professorSay(phrase(FALAS.pausa)); } },12000);
+}
+function newTurn(){ turn={gaps:[],wrong:{},wrongTotal:0,paused:false}; }
+// Um comentário por volta, com um único ajuste: erro, depois demora, depois pressa.
+function roundComment(){
+  const t=finishedTurn; if(!t || !window.guidedLesson) return; finishedTurn=null; clearTimeout(pauseTimer);
+  if(training.kind==="exercicio"){ sayWhenQuiet(t.wrongTotal?FALAS.exercicioErro:FALAS.exercicioBom,1300); return; }
+  const worst=Object.entries(t.wrong).sort((a,b)=>b[1]-a[1])[0];
+  const slow=[...t.gaps].sort((a,b)=>b.s-a.s)[0], mid=t.gaps.map(g=>g.s).sort((a,b)=>a-b)[Math.floor(t.gaps.length/2)];
+  if(worst) sayWhenQuiet(FALAS.voltaErro,1300,worst[0]);
+  else if(slow && slow.s>4.5) sayWhenQuiet(FALAS.voltaDemora,1300,slow.name);
+  else if(mid<1.6) sayWhenQuiet(FALAS.voltaCorrida,1300);
+  else sayWhenQuiet(FALAS.voltaBoa,1300);
+}
+function missionComment(){
+  const total=mission.hits*3+mission.wrong, good=!total||mission.hits*3/total>=.7;
+  mission={hits:0,wrong:0}; finishedTurn=null; clearTimeout(pauseTimer);
+  sayWhenQuiet(good?FALAS.missaoBoa:FALAS.missaoRepetir,900);
+}
+// Baixa as gravações com calma, para a aula funcionar sem internet.
+async function loadVoices(){
+  try{
+    const r=await fetch("voz/indice.json"); if(!r.ok) return; voiceIndex=await r.json();
+    for(const name of new Set(Object.values(voiceIndex))) await voiceFile(name).catch(()=>{});
+  }catch(e){}
+}
+loadVoices();
 function wavHeader(len,rate){
   const b=new ArrayBuffer(44); const v=new DataView(b);
   const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
@@ -973,25 +1123,10 @@ function wavHeader(len,rate){
   w(36,"data"); v.setUint32(40,len,true);
   return b;
 }
-function speakLocal(text){
-  if(!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const voices=speechSynthesis.getVoices();
-  const pref=["Luciana","Francisca","Maria","Google português","Camila","Vitória","Felipe"];
-  let voice=null;
-  for(const p of pref){ voice=voices.find(v=>v.name.includes(p)); if(voice) break; }
-  if(!voice) voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith("pt"));
-  text.split(/(?<=[.!?])\s+/).forEach(part=>{
-    const u=new SpeechSynthesisUtterance(part);
-    u.lang="pt-BR"; u.rate=1.02; if(voice)u.voice=voice;
-    speechSynthesis.speak(u);
-  });
-}
 function runDemo(done,lesson){
   if(lesson===undefined){stopLesson();lesson=lessonId;}
   teaching=true;
   let i=0;const beat=650;
-  professorSay("Observe primeiro, Ivan. Eu toco a volta inteira no tempo, um acorde a cada quatro tempos. Olhe a mão, ouça a troca e sinta onde o tempo 1 cai.");
   const tick=()=>{
     if(lesson!==lessonId)return;
     if(i>=chords.length){studentTurn();if(done)done();return;}
@@ -1001,39 +1136,33 @@ function runDemo(done,lesson){
   };
   tick();
 }
-function professorTiming(name){
-  const now=Date.now();
-  if(lastHitAt){
-    const gap=(now-lastHitAt)/1000;
-    if(gap<1.6)professorSay("Acertou o "+name+", mas correu um pouco. Respire nos tempos 2, 3 e 4 e troque só no tempo 1.");
-    else if(gap>4.5)professorSay("Acertou o "+name+". A troca demorou, e tudo bem nesta fase. Prepare a mão no ar durante a contagem, antes do tempo 1.");
-    else professorSay("Isso, Ivan. "+name+" no tempo, com respiro. Continue assim, ouvindo a contagem por dentro.");
-  }else{
-    professorSay("Começou bem, Ivan. Agora mantenha a contagem 1, 2, 3, 4 por dentro e troque no tempo 1.");
-  }
-  lastHitAt=now;
-}
 if(!voiceOn)$("voiceBtn").textContent="Voz do professor: desligada";
-$("demoBtn").onclick=()=>runDemo(()=>professorSay("Sua vez agora. Toque a mesma volta no Casio, que eu acompanho pelo MIDI."));
+async function demoLesson(){
+  stopLesson(); const id=lessonId; window.guidedLesson=true; studentTurn(); teaching=true;
+  await professorSay(phrase(FALAS.abertura)); if(id!==lessonId) return;
+  runDemo(()=>professorSay(phrase(FALAS.suaVez)),id);
+}
+$("demoBtn").onclick=demoLesson;
 $("voiceBtn").onclick=()=>{
   voiceOn=!voiceOn;
   $("voiceBtn").textContent="Voz do professor: "+(voiceOn?"ligada":"desligada");localStorage.setItem("tecladoIvanVoz",voiceOn?"on":"off");
-  if(voiceOn)professorSay("Pronto, Ivan. Eu falo com você durante a aula.");
-  else if(window.speechSynthesis)speechSynthesis.cancel();
+  if(voiceOn)professorSay(phrase(FALAS.vozLigada));
+  else stopVoice();
 };
-function startGuidedLesson(title){
+async function startGuidedLesson(){
   stopLesson();const id=lessonId;window.guidedLesson=true;studentTurn();teaching=true;
-  professorSay("Vamos juntos, Ivan"+(title?(", na "+title):"")+". Primeiro eu toco e você só observa e ouve. Não precisa tocar ainda.");
-  setTimeout(()=>{if(id!==lessonId)return;runDemo(()=>{
-    teaching=true;professorSay("Agora eu conto para você entrar no tempo. Prepare a mão sobre o primeiro acorde.");
+  await professorSay(phrase(FALAS.abertura));if(id!==lessonId)return;
+  runDemo(async()=>{
+    teaching=true;await professorSay(phrase(FALAS.prepare));if(id!==lessonId)return;
+    // Contagem só com clique e número na tela: precisa cair exatamente no tempo.
     let c=1;const beat=650;
     const count=()=>{
       if(id!==lessonId)return;
-      if(c<=4){if(c===4)studentTurn(beat);beep(c===1?880:660,.15,.2);$("feedback").textContent="Contagem do professor: "+c;professorSay("Contando: "+c+(c===4?". Prepare, você entra no próximo tempo 1.":""));c++;setTimeout(count,beat);}
-      else{professorSay("Sua vez, Ivan. Toque a volta no Casio, um acorde a cada quatro tempos. Eu estou ouvindo e comento o seu tempo a cada troca.");}
+      if(c<=4){if(c===4)studentTurn(beat);beep(c===1?880:660,.15,.2);$("feedback").textContent="Contagem do professor: "+c;c++;setTimeout(count,beat);}
+      else if(step===0&&!held.size)$("feedback").textContent="Sua vez, Ivan. Um acorde a cada quatro tempos.";
     };
-    setTimeout(count,600);
-  },id);},1400);
+    setTimeout(count,400);
+  },id);
 }
 
 
@@ -1053,40 +1182,27 @@ function metroStop(){clearInterval(metroTimer);metroTimer=null;const dots=$("bea
 $("metroBtn").onclick=()=>{
   metroOn=!metroOn;
   $("metroBtn").textContent="Metrônomo: "+(metroOn?"ligado":"desligado");
-  if(metroOn){metroStart();professorSay("Metrônomo ligado, Ivan. O tempo 1 é o verde e mais forte. Troque de acorde nele e respire nos tempos 2, 3 e 4.");}
+  if(metroOn){metroStart();if(!teaching)professorSay(phrase(FALAS.metronomo));}
   else metroStop();
 };
 $("bpmSelect").onchange=()=>{if(metroOn)metroStart();};
-function fluencyReport(){
-  const total=midiHits*3+midiWrong;
-  const precision=total?Math.round(midiHits*3/total*100):100;
-  if(midiHits>=4&&precision<70){
-    professorSay("Olhando suas métricas, Ivan: precisão de "+precision+" por cento, com "+midiWrong+" notas erradas. Minha sugestão de professor é repetir esta missão mais uma vez, com o metrônomo ligado e sem pressa, antes de avançar. Repetir agora firma a mão e evita carregar a dificuldade para a próxima.");
-  }else if(midiHits>=4){
-    professorSay("Suas métricas estão boas, Ivan: precisão de "+precision+" por cento. A fluidez está vindo. Pode avançar com confiança.");
-  }
-}
-
-
 // Exercícios de fluidez da mão
 const exercises=[
- {title:"Exercício 1, cinco dedos",say:"Aquecimento, Ivan. Mão direita com um dedo em cada tecla, Dó, Ré, Mi, Fá, Sol. Fale o nome de cada nota em voz alta enquanto toca, uma nota por clique do metrônomo.",notes:[[0,1],[2,2],[4,3],[5,4],[7,5],[5,4],[4,3],[2,2],[0,1]]},
- {title:"Exercício 2, dedos 2 e 4",say:"Agora os dedos mais travados, o 2 e o 4. Toque Ré e Fá alternando, devagar, com a mão solta e o pulso relaxado.",notes:[[2,2],[5,4],[2,2],[5,4],[2,2],[5,4],[2,2],[5,4]]},
- {title:"Exercício 3, escala de Dó maior",say:"Escala de Dó maior completa. Subindo, o polegar passa por baixo depois do Mi. Descendo, o dedo 3 cruza por cima. Devagar, sem torcer o pulso.",notes:[[0,1],[2,2],[4,3],[5,1],[7,2],[9,3],[11,4],[12,5],[11,4],[9,3],[7,2],[5,1],[4,3],[2,2],[0,1]]},
- {title:"Exercício 4, Hanon suave",say:"Padrão Hanon suave, o exercício clássico de fluidez. Dó, Mi, Fá, Sol, Lá, e volta. Poucos minutos, sempre devagar e com som igual em todos os dedos.",notes:[[0,1],[4,2],[5,3],[7,4],[9,5],[7,4],[5,3],[4,2],[0,1]]}
+ {title:"Exercício 1, cinco dedos",say:"exercicio1",notes:[[0,1],[2,2],[4,3],[5,4],[7,5],[5,4],[4,3],[2,2],[0,1]]},
+ {title:"Exercício 2, dedos 2 e 4",say:"exercicio2",notes:[[2,2],[5,4],[2,2],[5,4],[2,2],[5,4],[2,2],[5,4]]},
+ {title:"Exercício 3, escala de Dó maior",say:"exercicio3",notes:[[0,1],[2,2],[4,3],[5,1],[7,2],[9,3],[11,4],[12,5],[11,4],[9,3],[7,2],[5,1],[4,3],[2,2],[0,1]]},
+ {title:"Exercício 4, Hanon suave",say:"exercicio4",notes:[[0,1],[4,2],[5,3],[7,4],[9,5],[7,4],[5,3],[4,2],[0,1]]}
 ];
 // Em notes: distância em semitons a partir do Dó central (12 é o Dó agudo) e dedo.
 const exerciseChords=ex=>ex.notes.map(([n,f])=>({name:names[n%12],label:"Exercício, dedo "+f,notes:names[n%12]+", dedo "+f,pcs:[n%12],midis:[60+n],finger:f}));
-$("exerciseStart").onclick=()=>{
+$("exerciseStart").onclick=async()=>{
   const ex=exercises[Number($("exerciseSelect").value)];
-  beginTraining("exercicio",ex.title,exerciseChords(ex));const id=lessonId;teaching=true;
+  beginTraining("exercicio",ex.title,exerciseChords(ex));const id=lessonId;teaching=true;window.guidedLesson=true;
   const banner=$("songBanner");banner.style.display="block";
   $("songTitle").textContent=ex.title;
-  $("songInfo").textContent="O professor toca o exemplo, conta a entrada e acompanha você nota por nota. Ligue o metrônomo para sentir o tempo.";
-  professorSay(ex.say);
-  setTimeout(()=>{if(id!==lessonId)return;runDemo(()=>{
-    professorSay("Sua vez, Ivan. Uma nota por tempo, falando o nome em voz alta. Eu acompanho pelo MIDI.");
-  },id);},1600);
+  $("songInfo").textContent="O professor toca o exemplo e depois escuta você nota por nota. Ligue o metrônomo para sentir o tempo.";
+  await professorSay(phrase(FALAS[ex.say]));if(id!==lessonId)return;
+  runDemo(()=>professorSay(phrase(FALAS.suaVezExercicio)),id);
 };
 
 const googleBtn=document.getElementById("googleBtn");
