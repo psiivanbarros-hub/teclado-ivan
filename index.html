@@ -215,11 +215,10 @@
     <div class="linha-ajuste"><span>Rever só o exemplo</span><button id="demoBtn">Ver exemplo</button></div>
     <div class="linha-ajuste"><span>Recomeçar a volta</span><button id="reset">Recomeçar</button></div>
     <div class="linha-ajuste"><span>Tela</span><button id="fullBtn">Tela cheia</button></div>
-    <div class="linha-ajuste"><span>Teclado do Ivan, versão 56</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
+    <div class="linha-ajuste"><span>Teclado do Ivan, versão 57</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
     <div id="updateStatus" style="display:none"></div>
     <div id="installBar" class="linha-ajuste" style="display:none"><span>Abrir pelo ícone, como um programa</span><button id="installNow">Instalar no Mac</button></div>
-    <span id="beatDots" hidden><span></span><span></span><span></span><span></span></span>
-    <button class="principal fecha" data-fecha>Pronto</button></dialog>
+        <button class="principal fecha" data-fecha>Pronto</button></dialog>
   <dialog id="dlgTempo" aria-label="Conferir o tempo"><h2>Conferir o tempo</h2><p id="clockSay" aria-live="polite"></p>
     <div id="clockBars" class="bt" aria-hidden="true"></div><div id="clockResult"></div>
     <div class="par fecha"><button id="clockNext" class="principal">Começar</button><button class="elo" id="clockSave">Salvar registro</button><button class="elo" data-fecha>Voltar</button></div></dialog>
@@ -356,7 +355,7 @@ const allHands = c => c.hands || [{lado:"D",midis:targetMidis(c),dedos:rightFing
 const handsOf = c => allHands(c).filter(h=>!h.segue);
 // Dedilhado da esquerda: a posição espelhada, com o 5 no Dó grave e o 1 no Sol. Nos acordes, 5, 3 e 1.
 function withHand(list,mao){
-  if(mao==="D") return list;
+  if(mao==="D"||list[0].hands) return list;
   return list.map(c=>{
     const mel=!!c.finger, right={lado:"D",midis:targetMidis(c),dedos:rightFingers(c),base:mel?60:null}, low=right.midis.map(m=>m-12), grave=c.baixo!=null?48+c.baixo:low[0];
     const left=mel?{lado:"E",midis:low,dedos:[6-c.finger],base:55}:mao==="E"?{lado:"E",midis:low,dedos:right.dedos.length===4?[5,3,2,1]:right.dedos[1]===4?[5,2,1]:[5,3,1],base:null}:{lado:"E",midis:[grave],dedos:[5],base:null};
@@ -382,7 +381,7 @@ let press = null, missed = null, tapped = false, lastPressAt = 0;
 let keepTime = localStorage.getItem("tecladoIvanSegurar")!=="off";
 const beatsOf = c => c.beats||(c.finger?1:4);
 // Folga para levantar a mão: o acorde vale no tempo 3, a nota longa um pouco antes do fim.
-const beatsNeeded = c => { const d=beatsOf(c); return d===4&&!c.finger ? 3 : d<1 ? d*.35 : d===1 ? .6 : d-.4; };
+const beatsNeeded = c => { const d=beatsOf(c); return d>=3&&!c.finger ? d-1 : d<1 ? d*.35 : d===1 ? .6 : d-.4; };
 const beatsText = d => d===.5 ? "meio tempo" : d===1.5 ? "1 tempo e meio" : d===1 ? "1 tempo" : d+" tempos";
 const spoken = c => c.finger ? c.name : "o "+chordWord(c.name);
 function cancelPress(){ if(press){ clearTimeout(press.timer); press=null; } tapped=false; }
@@ -429,7 +428,7 @@ function showHands(){
   const box=$("maos"), t=training, tem=t.kind!=="exercicio"&&t.kind!=="trecho"&&!t.fixa; box.classList.toggle("tem",tem); if(!tem) return;
   const feitas=t.kind==="passo"?doneHands(TRILHA[t.idx]):[];
   box.innerHTML=[["D","Mão direita"],["E","Mão esquerda"],["J","As duas juntas"]].map(([m,n])=>'<button data-mao="'+m+'" aria-pressed="'+(t.mao===m)+'">'+n+(feitas.includes(m)?'<svg class="certa" viewBox="0 0 34 34" role="img" aria-label="feita"><path d="M4 19.5C8 22 10.5 25 12.5 29.5C16.5 18.5 22 10 30.5 4" fill="none" stroke="#1F7A4D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>':"")+"</button>").join("");
-  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ b.blur(); t.kind==="passo"?openStep(t.idx,b.dataset.mao):t.kind==="missao"?openMission(window.currentMissionIdx||0,b.dataset.mao):beginTraining(t.kind,t.title,t.base,{goal:t.goal,sub:t.sub,mao:b.dataset.mao}); });
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ b.blur(); t.kind==="passo"?openStep(t.idx,b.dataset.mao):t.kind==="missao"?openMission(window.currentMissionIdx||0,b.dataset.mao):beginTraining(t.kind,t.title,t.base,{goal:t.goal,sub:t.sub,compasso:t.compasso,mao:b.dataset.mao}); });
 }
 const counts = () => training.kind==="missao" || training.kind==="passo";
 function showRounds(){
@@ -592,7 +591,7 @@ function earTurn(wait){
 }
 function earPhrase(id){
   const l=chords[step].line, ini=chords.findIndex(c=>c.line===l), trecho=chords.filter(c=>c.line===l); step=ini; teaching=true; carried=new Set(held); stepWrong=0; renderSeq(); setLine("Escute.","hint"); let t=0;
-  trecho.forEach(c=>{ setTimeout(()=>{ if(id===lessonId) playChord(c.midis); },t); t+=stepBeats(c)*beatMs(); });
+  trecho.forEach(c=>{ setTimeout(()=>{ if(id===lessonId) playChord(c.midis,beatsOf(c)*beatMs()); },t); t+=stepBeats(c)*beatMs(); });
   earTimer=setTimeout(()=>{ if(id!==lessonId) return; teaching=false; freshNote=false; carried=new Set(held); setLine("Sua vez. Repita de ouvido, começando no "+trecho[0].name+".","hint"); lastPressAt=chordStartedAt=Date.now(); earTurn(); },t+150);
 }
 // ---------- Tocar sem parar ----------
@@ -615,7 +614,7 @@ function flowStep(){
   flow.start=flow.next; flow.next+=dur; flow.got=flow.early; flow.early=new Set(); flow.hit=false;
   // Pulso baixo em cada tempo, para não se perder. As notas de meio tempo não ganham pulso próprio.
   if(flow.k%n===0) flow.pos=0;
-  for(let b=Math.ceil(flow.pos);b<flow.pos+dur/beatMs()-.01;b++){ const id=lessonId; setTimeout(()=>{ if(flow&&id===lessonId) beep(660,.05,.05); },Math.max(0,flow.start+(b-flow.pos)*beatMs()-performance.now())); }
+  if(!metroOn) for(let b=Math.ceil(flow.pos);b<flow.pos+dur/beatMs()-.01;b++){ const id=lessonId; setTimeout(()=>{ if(flow&&id===lessonId) beep(660,.05,.05); },Math.max(0,flow.start+(b-flow.pos)*beatMs()-performance.now())); }
   flow.pos+=dur/beatMs();
   renderSeq(); playMark(step); flowCheck(); renderNow();
   flow.timer=setTimeout(flowStep,Math.max(0,flow.next-performance.now()));
@@ -641,9 +640,11 @@ function flowEnd(){
 function beatMs(){ return 60000/Number($("bpmSelect").value)*(training.lento||1); }
 function showBpm(){ $("bpmMark").textContent=Math.round(Number($("bpmSelect").value)/(training.lento||1)); }
 const TICK='<svg class="visto" viewBox="0 0 34 34" aria-hidden="true"><path pathLength="1" d="M4 19.5C8 22 10.5 25 12.500 29.500C16.500 18.500 22 10 30.500 4"/></svg>';
+const COMPASSOS={"Noite Feliz":3};
 const strokes = beats => { let h=""; for(let j=0;j<beats;j++) h+='<i style="--j:'+j+(beats-j<1?';--d:'+(beats-j)+'" class="meio"':'"')+'></i>'; return h; };
 let sheetOf=null, sheetDone=false, circled=-1;
-function setState(e){ document.body.dataset.estado=e; if(e!=="fim") circled=-1; if(e!=="fim"&&e!=="concluida") sheetDone=false;
+let endedAt=0;
+function setState(e){ if(e==="concluida"&&document.body.dataset.estado!==e) endedAt=performance.now(); document.body.dataset.estado=e; if(e!=="fim") circled=-1; if(e!=="fim"&&e!=="concluida") sheetDone=false;
   const end=e==="concluida"?endChoices():null, side=end?end.side:training.kind==="trecho"&&training.fila&&e==="pronto"?{seguir:"Ir direto para a lição",go:leaveReview}:null;
   $("mainBtn").textContent=e==="fim"?"Tocar outra volta":end?end.main.nome:"Começar a aula";
   $("pular").classList.toggle("tem",!!side); if(side){ $("pular").textContent=side.seguir; $("pular").onclick=side.go; } }
@@ -652,7 +653,7 @@ function buildSheet(){
   if(training.pauta) return buildStaff(box);
   if(!chords[0].finger&&!chords[0].bloco){
     box.className="acordes"; box.style.setProperty("--f",chords.length>5?78:chords.length>4?94:112);
-    box.innerHTML=chords.map(c=>'<div class="m" data-p><span class="ch" data-nome>'+c.name+'</span>'+TICK+'<div class="nt">'+(c.nt||c.notes)+'</div><div class="bt">'+strokes(4)+'</div></div>').join("");
+    box.innerHTML=chords.map(c=>'<div class="m" data-p><span class="ch" data-nome>'+c.name+'</span>'+TICK+'<div class="nt">'+(c.nt||c.notes)+'</div><div class="bt">'+strokes(beatsOf(c))+'</div></div>').join("");
     return;
   }
   box.className="melodia"+(training.mao==="J"?" juntas":""); const lines=[];
@@ -784,6 +785,7 @@ function takeTurn(n){
 function onMidi(event){
   const [status, n, velocity] = event.data;
   const command = status & 0xf0;
+  if(command!==0x80&&command!==0x90) return;
   const ts=event.timeStamp, agora=performance.now(); eventAt=ts>0&&agora-ts>=0&&agora-ts<400?ts:agora;
   if(command===0x90&&velocity>0) note("aperta",names[n%12]+n,velocity); else if(command===0x80||command===0x90) note("solta",names[n%12]+n);
   if($("dlgTempo").open) return clockKey(n,command===0x90&&velocity>0);
@@ -794,6 +796,7 @@ function onMidi(event){
     // Notas em comum podem fechar o acorde antes de a mão terminar de descer. O resto não é erro.
     const tail = lastDone && Date.now()-lastDone.at<300 && lastDone.pcs.includes(code(n));
     if(tail) carried.add(n);
+    if(!teaching&&document.body.dataset.estado==="concluida"&&(performance.now()-endedAt<1500||!chords[0].pcs.includes(code(n)))){ held.add(n); carried.add(n); renderNow(); eventAt=0; return; }
     if(!teaching){ studentPlayed(); if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName) && document.body.dataset.estado!=="aula" && !tail){ setState("aula"); setLine(""); renderSeq(); } }
     if(!teaching && !tail && !held.has(n)){
       if(viewHold!==null) showNext(pendingRound);
@@ -822,6 +825,7 @@ async function connect(){
     const bindInputs = () => {
       const inputs = [...access.inputs.values()].filter(i=>i.state==="connected");
       inputs.forEach(input => { input.onmidimessage = onMidi; });
+      if(!inputs.length&&held.size){ held.clear(); carried.clear(); cancelPress(); renderNow(); }
       $("midiDot").classList.toggle("ligado",!!inputs.length); $("midiDotText").textContent=inputs.length?"Casio conectado":"Conectar o Casio";
       if(inputs.length){
         $("status").textContent = "Conectado automaticamente. Toque o acorde das teclas verdes.";
@@ -881,11 +885,19 @@ async function syncProgress(){
   if(!supa||!supaUser) return;
   try{ await supa.from("progresso").upsert({user_id:supaUser.id,voltas:rounds,pontos:rounds*10,perfil:profile,atualizado_em:new Date().toISOString()},{onConflict:"user_id"}); }catch(e){}
 }
+// Junta dois perfis. As lições feitas somam. Em cada acorde fica o registro com mais prática. O resto vem do lado mais adiantado.
+function mergeProfile(a,b,aqui){
+  const [mais,menos]=aqui?[a,b]:[b,a], out=Object.assign({},menos,mais), um=x=>{ if(x.licoes) return x.licoes; const antes=["clair","ode","santos","brilha","odeOriginal","dois","tres","quatro"], l={}; (x.passos||[]).forEach(i=>{ if(antes[i]) l[antes[i]]="D"; }); return l; };
+  out.licoes={}; [um(a),um(b)].forEach(l=>Object.entries(l).forEach(([id,m])=>{ out.licoes[id]=MAOS.filter(x=>(out.licoes[id]||"").includes(x)||m.includes(x)).join(""); })); delete out.passos;
+  out.chords={}; [menos.chords||{},mais.chords||{}].forEach(l=>Object.entries(l).forEach(([n,c])=>{ const o=out.chords[n]; if(!o||c.hits+c.wrong>=o.hits+o.wrong) out.chords[n]=c; }));
+  out.wrongNotes={}; [a.wrongNotes||{},b.wrongNotes||{}].forEach(l=>Object.entries(l).forEach(([n,v])=>{ out.wrongNotes[n]=Math.max(out.wrongNotes[n]||0,v); }));
+  out.velocities=(mais.velocities&&mais.velocities.length?mais:menos).velocities||[]; out.revisar=mais.revisar||[]; return out;
+}
 async function loadProgress(){
   if(!supa||!supaUser) return;
   try{
     const {data}=await supa.from("progresso").select("*").eq("user_id",supaUser.id).maybeSingle();
-    if(data){ if(data.voltas>rounds){rounds=data.voltas;localStorage.setItem("tecladoIvanVoltas",String(rounds));} if(data.perfil&&Object.keys(data.perfil).length){profile=data.perfil;profile.chords=profile.chords||{};profile.wrongNotes=profile.wrongNotes||{};profile.velocities=profile.velocities||[];migrateProfile();migrateLessons();renderSteps();saveProfile();} renderNow(); }
+    if(data){ const aqui=rounds>=(data.voltas||0); if(data.voltas>rounds){rounds=data.voltas;localStorage.setItem("tecladoIvanVoltas",String(rounds));} if(data.perfil&&Object.keys(data.perfil).length){profile=mergeProfile(profile,data.perfil,aqui);migrateProfile();cleanSpots();renderSteps();saveProfile();} renderNow(); }
     await syncProgress();
   }catch(e){}
 }
@@ -972,10 +984,10 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>56){
+    if(v && v.version>57){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
-      if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
+      if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==VOICE_CACHE).map(k=>caches.delete(k))); }
       location.replace(location.pathname+"?v="+v.version);
       return;
     }
@@ -990,6 +1002,7 @@ $("updateNow").onclick=async()=>{
   else location.reload();
 };
 document.querySelectorAll("nav.abas button").forEach(b=>{b.onclick=()=>{
+  if(b.dataset.aba!=="treino"&&document.body.dataset.estado==="aula") pauseLesson();
   document.querySelectorAll("nav.abas button").forEach(x=>x.classList.toggle("ativa",x===b));
   document.querySelectorAll(".aba").forEach(s=>s.classList.toggle("ativa",s.id==="aba-"+b.dataset.aba));
   if(b.dataset.aba==="progresso"){const v=Number(localStorage.getItem("tecladoIvanVoltas")||0);document.getElementById("progVoltas").textContent=v;document.getElementById("progPontos").textContent=v*10;}
@@ -1000,7 +1013,8 @@ if(profSend){profSend.onclick=()=>{const v=document.getElementById("profInput").
 // ---------- Primeiras músicas, da mais simples para a mais completa ----------
 // Melodias em domínio público, conferidas nota por nota. Fontes em tests/fontes_melodias.md.
 // Formato: nota, tempos e, depois do +, tempos de silêncio. A barra separa as frases. "antes" são os tempos antes do primeiro compasso.
-// "compasso" é a quantidade de tempos quando não são 4.
+// "compasso" é a quantidade de tempos quando não são 4. O apóstrofo sobe uma oitava.
+// "dedos" traz o dedilhado quando a mão muda de lugar, e "baixo", a nota grave de cada compasso para a esquerda.
 const TRILHA=[
  {grupo:"Três notas",id:"maria",titulo:"Maria Tinha um Carneirinho",quem:"Canção tradicional",sub:"Três notas, sempre vizinhas. Segure cada tecla até o traço encher.",
   notas:"E1 D1 C1 D1 E1 E1 E2/D1 D1 D2 E1 E1 E2/E1 D1 C1 D1 E1 E1 E1 E1/D1 D1 E1 D1 C4",
@@ -1041,9 +1055,6 @@ const TRILHA=[
  {id:"jingle",titulo:"Jingle Bells, refrão",quem:"James Pierpont",sub:"Um refrão que você já sabe de cor. Uma nota longa e uma bem curta, duas vezes.",
   notas:"E1 E1 E2 E1 E1 E2/E1 G1 C1.5 D0.5 E4/F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5/E1 D1 D1 E1 D2 G2/E1 E1 E2 E1 E1 E2/E1 G1 C1.5 D0.5 E4/F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5/G1 G1 F1 D1 C4",
   fim:"Quando a música já está no ouvido, o ritmo sai com mais calma."},
- {id:"noiteFeliz",titulo:"Noite Feliz",quem:"Canção de Natal, Franz Gruber",sub:"Em três tempos, contando 1, 2, 3. O dedo 5 se estica até o Si e o Dó de cima.",compasso:3,
-  notas:"G1.5 A0.5 G1 E3/G1.5 A0.5 G1 E3/D'2 D'1 B3/C'2 C'1 G3/A2 A1 C'1.5 B0.5 A1/G1.5 A0.5 G1 E3/A2 A1 C'1.5 B0.5 A1/G1.5 A0.5 G1 E3/D'2 D'1 F'1.5 D'0.5 B1/C'2 G1 E1/G1 F1 D1 C3",
-  fim:"Você tocou Noite Feliz inteira, em três tempos. Essa é para tocar em família no Natal."},
  {id:"odeOriginal",titulo:"Ode à Alegria, ritmo original",quem:"Beethoven",sub:"As mesmas notas da Ode que você já tocou. No fim da frase, uma nota longa e uma bem curta.",
   notas:"E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 E1.5 D0.5 D2/E1 E1 F1 G1 G1 F1 E1 D1/C1 C1 D1 E1 D1.5 C0.5 C2",
   fim:"Agora sim, do jeito que Beethoven escreveu."},
@@ -1052,7 +1063,12 @@ const TRILHA=[
   fim:"Saltos e meio tempo na mesma música, e a mão deu conta."},
  {id:"lavender",titulo:"Lavender\u2019s Blue",quem:"Canção inglesa",sub:"Em três tempos, com quatro notas descendo juntas até o Dó.",compasso:3,
   notas:"C1 G1 G1 G1 F0.5 E0.5 D0.5 C0.5/C1 A1 A1 A3/C1 G1 G1 G1 F0.5 E0.5 D0.5 C0.5/F1 E1 D1 C3",
-  fim:"As melodias estão prontas. Agora três dedos vão tocar juntos."},
+  fim:"Quatro notas em dois tempos, e a mão continuou solta."},
+ {grupo:"A mão muda de lugar",id:"noite",titulo:"Noite Feliz",quem:"Franz Gruber, canção de Natal",sub:"Em três tempos. É a primeira música em que a mão muda de lugar. Siga a mão desenhada.",compasso:3,
+  notas:"G1.5 A0.5 G1 E3 G1.5 A0.5 G1 E3/D'2 D'1 B3 C'2 C'1 G3/A2 A1 C'1.5 B0.5 A1 G1.5 A0.5 G1 E3/A2 A1 C'1.5 B0.5 A1 G1.5 A0.5 G1 E3/D'2 D'1 F'1.5 D'0.5 B1 C'3 E'3/C'1.5 G0.5 E1 G1.5 F0.5 D1 C6",
+  dedos:"3 4 3 1 3 4 3 1/5 5 3 4 4 1/3 3 5 4 3 2 3 2 1/3 3 5 4 3 2 3 2 1/3 3 5 3 1 2 4/5 2 1 5 4 2 1",
+  baixo:"C C C C/G G C C/F F C C/F F C C/G G C C/C G C",
+  fim:"Você tocou Noite Feliz inteira, mudando a mão de lugar sem perder a contagem."},
  {grupo:"Acordes",id:"dois",titulo:"Dois acordes",quem:"Que Amor É Esse, Luma Elpidio",sub:"Só G e C, quatro tempos em cada um.",acordes:["G","C"],goal:4,
   fim:"Dois acordes já acompanham uma música. Falta só mais um para abrir muitas outras."},
  {id:"tres",titulo:"Três acordes",quem:"Porque Ele Vive, Harpa Cristã",sub:"C, F e G. Com eles você acompanha boa parte dos hinos.",acordes:["C","F","G"],goal:3,
@@ -1063,6 +1079,10 @@ const TRILHA=[
 const chordMap={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G:[7,11,2],Dm:[2,5,9],Em:[4,7,11],D:[2,6,9],A:[9,1,4],E:[4,8,11],Bm:[11,2,6],Bb:[10,2,5],Fm:[5,8,0],C7M:[0,4,7,11],F7M:[5,9,0,4],Am7:[9,0,4,7],Em7:[4,7,11,2],Dm7:[2,5,9,0],E7:[4,8,11,2],Gsus:[7,0,2],A9:[9,11,1,4],D9:[2,4,6,9],"G/B":[7,11,2],"F/C":[5,9,0],"G/C":[7,11,2]};
 const busca=document.getElementById("buscaMusica");
 let menuSong=null;
+// Noite Feliz, acompanhamento: um acorde por compasso de três tempos. Fontes em tests/fontes_melodias.md.
+const NOITE=["CCCC","GGCC","FFCC","FFCC","GGCC","CGCC"];
+const songChords=(title,list)=>title!=="Noite Feliz"?buildChords(list):NOITE.flatMap((l,i)=>buildChords([...l]).map((c,k)=>Object.assign(c,{beats:3,line:i,bar:i+k>0,bloco:true,peq:c.notes,tempo:0})));
+const openSong=(title,list)=>beginTraining("musica",title,songChords(title,list),{compasso:COMPASSOS[title]||4});
 const TRILHA_CIFRA = i => TRILHA[i].acordes;
 const TRILHA_ITENS = () => TRILHA.map((t,i)=>'<div class="item musica-item" data-passo="'+i+'"><span><b>'+t.titulo+'</b><small>'+t.quem+'</small></span><span>'+(t.acordes?t.acordes.join(", "):new Set(t.notas.match(/[A-G]/g)).size+" notas")+'</span></div>').join("");
 const isOpen = list => list.every(c=>chordMap[c]);
@@ -1089,19 +1109,20 @@ function openSongMenu(title,artist,list,passo){
 busca.oninput=()=>{ const q=busca.value.trim().toLowerCase(); document.querySelector(".indice").classList.toggle("busca",!!q); document.querySelectorAll(".musica-item").forEach(el=>{ el.style.display=el.textContent.toLowerCase().includes(q)?"":"none"; }); };
 $("menuTrain").onclick=()=>{
   if(!menuSong||!isOpen(menuSong.list))return; const {title,list,passo}=menuSong;
-  if(passo!=null) openStep(passo,freshHand(TRILHA[passo])); else { beginTraining("musica",title,buildChords(list)); goTo("treino"); }
+  if(passo!=null) openStep(passo,freshHand(TRILHA[passo])); else { openSong(title,list); goTo("treino"); }
 };
-$("menuListen").onclick=()=>{ if(!menuSong||!isOpen(menuSong.list))return; beginTraining("musica",menuSong.title,buildChords(menuSong.list)); goTo("treino"); playSong(); };
+$("menuListen").onclick=()=>{ if(!menuSong||!menuSong.list.length||!isOpen(menuSong.list))return; openSong(menuSong.title,menuSong.list); goTo("treino"); playSong(); };
 
 // Ouvir a música tocada, no timbre do Casio pelo MIDI de saída
 let listenTimers=[];
 async function midiOutput(){try{if(!navigator.requestMIDIAccess)return null;const access=await navigator.requestMIDIAccess();const outs=[...access.outputs.values()].filter(o=>o.state==="connected");return outs[0]||null;}catch(e){return null;}}
 async function playSong(){stopLesson();const id=lessonId;teaching=true;setState("aula");const out=await midiOutput();if(id!==lessonId)return;const beat=beatMs();let t=0;
- const note=(midi,start,dur,vel)=>{listenTimers.push(setTimeout(()=>{if(out){out.send([0x90,midi,vel]);setTimeout(()=>out.send([0x80,midi,0]),dur);}else{playChord([midi]);}},start));};
- for(let round=0;round<2;round++) chords.forEach((c,ci)=>{const start=t, dur=stepBeats(c)*beat; t+=dur; listenTimers.push(setTimeout(()=>{step=ci;renderSeq();demoPress(targetMidis(c),dur);playMark(ci);$("feedback").textContent="Ouvindo: "+c.name+" ("+c.notes+").";},start));
+ const note=(midi,start,dur,vel)=>{listenTimers.push(setTimeout(()=>{if(out){out.send([0x90,midi,vel]);setTimeout(()=>out.send([0x80,midi,0]),dur);}else{playChord([midi],dur);}},start));};
+ const voltas=chords[0].finger||chords[0].bloco?1:2; metroAlign(performance.now());
+ for(let round=0;round<voltas;round++) chords.forEach((c,ci)=>{const start=t, tempos=beatsOf(c), dur=tempos*beat; t+=stepBeats(c)*beat; listenTimers.push(setTimeout(()=>{step=ci;renderSeq();demoPress(targetMidis(c),dur);playMark(ci);$("feedback").textContent="Ouvindo: "+c.name+" ("+c.notes+").";},start));
   if(c.finger||c.bloco){ targetMidis(c).forEach(midi=>note(midi,start,dur*.92,82)); return; }
-  if(training.mao==="D")note(48+(c.baixo!=null?c.baixo:c.pcs[0]),start,beat*3,90);
-  [0,1,2,1].forEach((p,bi)=>{targetMidis(c).forEach(midi=>note(midi,start+bi*beat,beat*.9,bi===0?82:64));});
+  if(training.mao==="D")note(48+(c.baixo!=null?c.baixo:c.pcs[0]),start,(tempos-1)*beat,90);
+  Array.from({length:tempos}).forEach((_,bi)=>{targetMidis(c).forEach(midi=>note(midi,start+bi*beat,beat*.9,bi===0?82:64));});
  });
  listenTimers.push(setTimeout(()=>{setState("pronto");studentTurn();$("feedback").textContent=out?"Você ouviu no timbre do seu Casio. Agora toque você a mesma sequência, que o MIDI acompanha.":"Você ouviu pelo som do computador, porque a saída MIDI do Casio não apareceu. Com o cabo ligado no hub, o som sai no timbre do seu teclado. Agora toque você.";},t+300));}
 const listenBtn=document.getElementById("listenBtn"); if(listenBtn) listenBtn.onclick=playSong;
@@ -1161,7 +1182,7 @@ const dedilha = n => { const [a,b,c]=PERTO[n].split(" "); return [a,b,c,b].map((
 // Quando os Santos: melodia da lição e a nota grave nos tempos em que o acorde muda.
 function santosComBaixo(){
   const t=TRILHA.find(x=>x.id==="santos"), baixo={0:"C",8:"C",16:"C",24:"G",32:"C",40:"F",48:"C",54:"G",56:"C"}, dedo={C:5,F:2,G:1}; let p=-t.antes;
-  return ligar(melody(t).map(c=>{ const b=baixo[p], q=passo(c.name,c.beats,b?grave(b,dedo[b]):null,c.midis[0]+":"+c.finger,{rest:c.rest,line:c.line,bar:c.bar,cifra:b||"",baseE:55,baseD:60}); p+=c.beats+c.rest; return q; }));
+  return ligar(melody(t).map(c=>{ const b=baixo[p], q=passo(c.name,c.beats,b?grave(b,dedo[b]):null,c.midis[0]+":"+c.finger,{rest:c.rest,line:c.line,bar:c.bar,tempo:c.tempo,cifra:b||"",baseE:55,baseD:60}); p+=c.beats+c.rest; return q; }));
 }
 const DUAS={lo:48,hi:83}, GRAVE={lo:36,hi:71};
 function missionPlan(i){
@@ -1209,16 +1230,28 @@ function openMission(i,mao){
 }
 function goTo(aba){ document.querySelector('[data-aba="'+aba+'"]').click(); }
 
-const FINGER_C={C:1,D:2,E:3,F:4,G:5,A:5,B:5}, NOTE_C={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const FINGER_C={C:1,D:2,E:3,F:4,G:5,A:5}, NOTE_C={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+// "tempo" é o lugar da nota no compasso, começando em 0. Serve para a contagem e o metrônomo entrarem certos.
 function melody(t){
-  let beat=0; const out=[];
-  t.notas.split("/").forEach((line,l)=>line.split(" ").forEach(tok=>{
-    const comp=t.compasso||4, [,n,oit,b,rest]=tok.match(/^([A-G])(')?([\d.]+)(?:\+(\d+))?$/), semi=NOTE_C[n], f=FINGER_C[n];
-    out.push({name:names[semi],label:"Dedo "+f,notes:names[semi]+", dedo "+f,pcs:[semi],midis:[60+semi+(oit?12:0)],finger:f,thumb:0,beats:+b,rest:+(rest||0),line:l,bar:beat>0&&(beat-(t.antes||0))%comp===0});
+  let beat=0; const out=[], comp=t.compasso||4, dedos=t.dedos?t.dedos.split("/").map(l=>l.split(" ").map(Number)):null;
+  t.notas.split("/").forEach((line,l)=>line.split(" ").forEach((tok,k)=>{
+    const [,n,oit,b,rest]=tok.match(/^([A-G])(')?([\d.]+)(?:\+(\d+))?$/), semi=NOTE_C[n], f=dedos?dedos[l][k]:FINGER_C[n], pos=beat-(t.antes||0);
+    out.push({name:names[semi],label:"Dedo "+f,notes:names[semi]+", dedo "+f,pcs:[semi],midis:[60+semi+(oit?12:0)],finger:f,thumb:0,beats:+b,rest:+(rest||0),line:l,bar:beat>0&&pos%comp===0,tempo:(pos%comp+comp)%comp});
     beat+= +b + +(rest||0);
   }));
   return out;
 }
+// Melodia que muda de posição: cada tecla vale na altura exata, e a esquerda faz uma nota longa por compasso.
+const DEDO_BAIXO={C:5,F:2,G:1};
+function comBaixo(t,mao){
+  const comp=t.compasso, mel=melody(t), linhas=t.baixo.split("/").map(l=>l.split(" ")), fim=mel[mel.length-1].beats;
+  const nota=n=>grave(n,DEDO_BAIXO[n]);
+  if(mao==="E") return linhas.flatMap((l,i)=>l.map((n,k)=>passo(names[NOTE_C[n]],i===linhas.length-1&&k===l.length-1?fim:comp,nota(n),null,{line:i,bar:i+k>0,tempo:0,peq:"dedo "+DEDO_BAIXO[n]})));
+  const graves=linhas.flat(); let c=0;
+  const list=mel.map(m=>{ const n=m.tempo===0?graves[c++]:null; return passo(m.name,m.beats,mao==="J"&&n?nota(n):null,m.midis[0]+":"+m.finger,{rest:m.rest,line:m.line,bar:m.bar,tempo:m.tempo,cifra:mao==="J"&&n||""}); });
+  return mao==="J"?ligar(list):list;
+}
+const licao=(t,mao)=>t.acordes?buildChords(t.acordes):t.baixo?comBaixo(t,mao):melody(t);
 // Progresso por lição e por mão: profile.licoes = {ode:"DE"}. O id não muda se a ordem mudar.
 const MAOS=["D","E","J"], doneHands = t => [...((profile.licoes||{})[t.id]||"")];
 function migrateLessons(){
@@ -1226,7 +1259,7 @@ function migrateLessons(){
   profile.licoes={}; (profile.passos||[]).forEach(i=>{ if(antes[i]) profile.licoes[antes[i]]="D"; }); delete profile.passos; saveProfile();
 }
 function openStep(i,mao){ const t=TRILHA[i]; mao=mao||"D"; localStorage.setItem("tecladoIvanLicao",t.id+" "+mao);
-  beginTraining("passo",t.titulo,t.acordes?buildChords(t.acordes):melody(t),{idx:i,mao,compasso:t.compasso||4,goal:t.goal||1,sub:"Lição "+(i+1)+" de "+TRILHA.length+". "+t.sub}); goTo("treino"); }
+  beginTraining("passo",t.titulo,licao(t,mao),{idx:i,mao,exato:!!t.baixo,compasso:t.compasso||4,goal:t.goal||1,sub:"Lição "+(i+1)+" de "+TRILHA.length+". "+t.sub}); goTo("treino"); }
 // Na mesma lição, primeiro a direita, depois a esquerda e então as duas. Depois, a lição seguinte.
 const nextHand = mao => MAOS[MAOS.indexOf(mao)+1];
 const freshHand = t => MAOS.find(m=>!doneHands(t).includes(m)) || "D";
@@ -1241,7 +1274,7 @@ function renderSteps(){
     const d=document.createElement("div"); d.className="passo"; d.innerHTML='<span><b>'+(i+1)+'. '+t.titulo+'</b><br><small>'+t.quem+'. '+t.sub+'</small></span>'+feitas+'<button>'+(f.length===3?"Repetir":f.length?"Continuar":"Abrir")+'</button>';
     d.querySelector("button").onclick=()=>openStep(i,freshHand(t)); $("passos").appendChild(d); });
 }
-migrateLessons(); renderSteps();
+migrateLessons();
 
 // Menu compacto de missões na página inicial
 (function(){
@@ -1282,9 +1315,9 @@ const spotName = it => it.troca?"a troca de "+it.troca[0]+" para "+it.troca[1]:"
 // Só aquele pedaço, mais devagar. Duas voltas limpas seguidas e ele está firme.
 function openSpot(it,extra){
   const mi=/^m\d+$/.test(it.id)?+it.id.slice(1):null, plano=mi!=null?missionPlan(mi):null, t=TRILHA.find(x=>x.id===it.id);
-  const list=it.troca?buildChords(it.troca):(plano?plano.list:melody(t)).filter(c=>(c.line||0)===it.linha).map(c=>Object.assign({},c,{line:0}));
+  const list=it.troca?buildChords(it.troca):(plano?plano.list:licao(t,it.mao)).filter(c=>(c.line||0)===it.linha).map(c=>Object.assign({},c,{line:0}));
   if(plano) extra=Object.assign({},plano,{list:null,base:list,goal:2,semParar:false,memoria:false,semDesenho:false,pauta:false},extra);
-  beginTraining("trecho",it.troca?"De "+it.troca[0]+" para "+it.troca[1]:spotOwner(it)+", frase "+(it.linha+1),list,Object.assign({item:it,mao:it.mao,lento:1.25,limpas:0,voltas:0,compasso:t&&t.compasso||4,
+  beginTraining("trecho",it.troca?"De "+it.troca[0]+" para "+it.troca[1]:spotOwner(it)+", frase "+(it.linha+1),list,Object.assign({item:it,mao:it.mao,exato:!!(t&&t.baixo),lento:1.25,limpas:0,voltas:0,compasso:t&&t.compasso||4,
     sub:"Só este pedaço, mais devagar, com "+({D:"a mão direita",E:"a mão esquerda",J:"as duas mãos"})[it.mao]+". Duas voltas limpas e ele está firme."},extra)); goTo("treino");
 }
 function spotRound(){
@@ -1297,7 +1330,9 @@ function spotRound(){
   finishedTurn=null; clearTimeout(pauseTimer); sayWhenQuiet(last?FALAS.revisaoFim:firm?FALAS.trechoFirme:FALAS.trechoDepois,900);
 }
 // O que pediu atenção em outro dia abre a aula seguinte, no máximo três pedaços.
-const dueSpots = () => (profile.revisar||[]).filter(x=>x.dia<hoje()&&(x.troca||spotOwner(x))).sort((a,b)=>a.dia<b.dia?-1:1).slice(0,3);
+const spotOk = it => { try{ if(it.troca) return it.troca.every(c=>chordMap[c]); if(/^m\d+$/.test(it.id)){ if(+it.id.slice(1)>=missionSeq.length) return false; const p=missionPlan(+it.id.slice(1)); return p.list.some(c=>(c.line||0)===it.linha); } const t=TRILHA.find(x=>x.id===it.id); return !!t&&licao(t,it.mao).some(c=>(c.line||0)===it.linha); }catch(e){ return false; } };
+function cleanSpots(){ const l=profile.revisar||[], ok=l.filter(spotOk); if(ok.length!==l.length){ profile.revisar=ok; saveProfile(); } }
+const dueSpots = () => (profile.revisar||[]).filter(x=>x.dia<hoje()).sort((a,b)=>a.dia<b.dia?-1:1).slice(0,3);
 function openReview(list){ const [it,...fila]=list; openSpot(it,{fila,primeiro:true}); $("trainTitle").textContent="Revisão do dia"; training.sub="Começa com "+spotName(it)+(it.troca?"":" de "+spotOwner(it))+". Depois vem a lição de hoje."; showSub(); setState("pronto"); }
 function tell(story){ $("historia").innerHTML=story.map(t=>"<p>"+t+"</p>").join(""); setState("concluida"); setLine(""); }
 // Fim de uma passada sem parar.
@@ -1330,8 +1365,8 @@ function missionRoundDone(){
   let story;
   if(training.kind==="passo"){
     const t=TRILHA[training.idx], prox=TRILHA[training.idx+1], m=training.mao;
-    story=m==="D"?[t.fim,t.acordes?"Agora os mesmos acordes na mão esquerda, uma oitava abaixo.":"Agora a mesma música na mão esquerda, uma oitava abaixo."]
-      :m==="E"?["A mão esquerda também sabe "+(t.acordes?"estes acordes.":"esta música."),t.acordes?"Falta juntar: a esquerda faz a nota grave e a direita faz o acorde.":"Falta juntar: as duas mãos tocam a mesma nota, ao mesmo tempo."]
+    story=m==="D"?[t.fim,t.acordes?"Agora os mesmos acordes na mão esquerda, uma oitava abaixo.":t.baixo?"Agora a mão esquerda, com uma nota longa em cada compasso.":"Agora a mesma música na mão esquerda, uma oitava abaixo."]
+      :m==="E"?[t.baixo?"A mão esquerda já segura o chão da música.":"A mão esquerda também sabe "+(t.acordes?"estes acordes.":"esta música."),t.baixo?"Falta juntar: a esquerda segura a nota grave e a direita toca a melodia.":t.acordes?"Falta juntar: a esquerda faz a nota grave e a direita faz o acorde.":"Falta juntar: as duas mãos tocam a mesma nota, ao mesmo tempo."]
       :["Direita, esquerda e as duas juntas. Esta lição está completa.",prox?"A próxima lição é "+prox.titulo+".":"Agora o caminho segue para as missões, com ritmo e novos tons."];
   }else{
     const idx=window.currentMissionIdx||0;
@@ -1370,7 +1405,7 @@ function leaveReview(){ localStorage.setItem("tecladoIvanRevisao",hoje()); resum
 let audioCtx=null,voiceOn=localStorage.getItem("tecladoIvanVoz")!=="off";
 function beep(freq,dur,vol){
   try{
-    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended") audioCtx.resume();
     const o=audioCtx.createOscillator(),g=audioCtx.createGain();
     o.type="triangle";o.frequency.value=freq;
     g.gain.setValueAtTime(vol||.18,audioCtx.currentTime);
@@ -1378,7 +1413,7 @@ function beep(freq,dur,vol){
     o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||.8));
   }catch(e){}
 }
-function playChord(midis){midis.forEach(m=>beep(440*Math.pow(2,(m-69)/12),1.1,.16));}
+function playChord(midis,ms){midis.forEach(m=>beep(440*Math.pow(2,(m-69)/12),ms?Math.max(.35,ms/1000):1.1,.16));}
 // Falas fixas do professor. Este bloco é JSON puro: ferramentas/gerar_vozes.py lê daqui o que gravar.
 // {acorde} é trocado pelo nome falado do acorde. Mudou um texto, precisa gravar de novo.
 const FALAS =
@@ -1400,6 +1435,12 @@ const FALAS =
   ],
   "juntasAcorde": [
     "Agora as duas mãos. A esquerda toca só a nota grave, com o dedo 5, e a direita toca o acorde. Escute primeiro."
+  ],
+  "esquerdaBaixo": [
+    "Agora a mão esquerda, Ivan. É uma nota longa em cada compasso. Dó com o dedo 5, Fá com o dedo 2 e Sol com o polegar. Ouça primeiro."
+  ],
+  "juntasBaixo": [
+    "Agora as duas mãos. A esquerda segura a nota grave e a direita toca a melodia. Escute primeiro."
   ],
   "trecho": [
     "Vamos só neste pedaço, mais devagar. Eu toco e você repete."
@@ -1583,10 +1624,10 @@ function roundComment(){
   if(chords[0].finger||chords[0].bloco||training.ouvido){ sayWhenQuiet(t.wrongTotal?FALAS.exercicioErro:t.early>1?FALAS.segurar:FALAS.exercicioBom,1300); return; }
   const worst=Object.entries(t.wrong).sort((a,b)=>b[1]-a[1])[0];
   const slow=[...t.gaps].sort((a,b)=>b.s-a.s)[0], mid=t.gaps.map(g=>g.s).sort((a,b)=>a-b)[Math.floor(t.gaps.length/2)];
-  const mark=worst?worst[0]:slow&&slow.s>beatMs()*4*1.35/1000?slow.name:null; circled=mark?chords.findIndex(c=>c.name===mark):-1; renderSeq();
+  const mark=worst?worst[0]:slow&&slow.s>stepBeats(chords[0])*beatMs()*1.35/1000?slow.name:null; circled=mark?chords.findIndex(c=>c.name===mark):-1; renderSeq();
   if(worst) sayWhenQuiet(FALAS.voltaErro,1300,worst[0]);
-  else if(slow && slow.s>beatMs()*4*1.35/1000) sayWhenQuiet(FALAS.voltaDemora,1300,slow.name);
-  else if(t.early>0 || mid<beatMs()*4*.48/1000) sayWhenQuiet(FALAS.voltaCorrida,1300);
+  else if(slow && slow.s>stepBeats(chords[0])*beatMs()*1.35/1000) sayWhenQuiet(FALAS.voltaDemora,1300,slow.name);
+  else if(t.early>0 || mid<stepBeats(chords[0])*beatMs()*.48/1000) sayWhenQuiet(FALAS.voltaCorrida,1300);
   else sayWhenQuiet(FALAS.voltaBoa,1300);
 }
 function missionComment(){
@@ -1616,19 +1657,20 @@ function runDemo(done,lesson){
   teaching=true; setState("aula"); let i=0;
   // Nas melodias, o exemplo toca as duas primeiras frases. Nos acordes, a volta inteira.
   const cutAt=chords.findIndex(c=>(c.line||0)>1), end=cutAt>0?cutAt:chords.length;
+  let at=performance.now()+30; metroAlign(at);
   const tick=()=>{
     if(lesson!==lessonId)return;
     if(i>=end){studentTurn();if(done)done();return;}
-    const c=chords[i], beats=c.finger?(c.beats||1)+(c.rest||0):4;
-    step=i;renderSeq();demoPress(targetMidis(c),beatMs()*beats);playMark(i);playChord(targetMidis(c));
-    $("feedback").textContent="Professor tocando: "+c.name+(c.finger?".":", contando 1, 2, 3, 4.");
-    i++;setTimeout(tick,beatMs()*beats);
+    const c=chords[i], beat=beatMs(), soa=beatsOf(c)*beat;
+    step=i;renderSeq();demoPress(targetMidis(c),soa);playMark(i,at);playChord(targetMidis(c),soa);
+    $("feedback").textContent="Professor tocando: "+c.name+(c.finger||beatsOf(c)!==4?".":", contando 1, 2, 3, 4.");
+    i++;at+=stepBeats(c)*beat;setTimeout(tick,Math.max(0,at-performance.now()));
   };
-  tick();
+  setTimeout(tick,30);
 }
 if(!voiceOn)$("voiceBtn").textContent="Voz do professor: desligada";
 const canFlow = () => (flowOn||training.semParar) && !training.ouvido && ["passo","missao","musica"].includes(training.kind);
-const opening = () => training.kind==="trecho"?(training.primeiro?FALAS.revisao:FALAS.trecho):training.ouvido?(training.eco?FALAS.eco:FALAS.ouvido):canFlow()?FALAS.semParar:training.mao==="D"?FALAS.abertura:FALAS[(training.mao==="E"?"esquerda":"juntas")+(chords[0].finger?"Melodia":"Acorde")];
+const opening = () => training.kind==="trecho"?(training.primeiro?FALAS.revisao:FALAS.trecho):training.ouvido?(training.eco?FALAS.eco:FALAS.ouvido):canFlow()?FALAS.semParar:training.mao==="D"?FALAS.abertura:FALAS[(training.mao==="E"?"esquerda":"juntas")+(training.kind==="passo"&&TRILHA[training.idx].baixo?"Baixo":chords[0].finger?"Melodia":"Acorde")];
 async function demoLesson(){
   if(training.ouvido) return startGuidedLesson();
   stopLesson(); const id=lessonId; window.guidedLesson=true; studentTurn(); teaching=true;
@@ -1651,11 +1693,16 @@ async function startGuidedLesson(){
 // Contagem só com clique e número na tela: precisa cair exatamente no tempo.
 async function countIn(speak){
   if(!speak)stopLesson(); const id=lessonId; window.guidedLesson=true; if(training.ouvido){ setState("aula"); studentTurn(); renderSeq(); earTurn(300); return; } setState("aula"); studentTurn(); teaching=true;
-  if(speak){await professorSay(phrase(chords[0].finger?FALAS.prepareNota:FALAS.prepare));if(id!==lessonId)return;}
-  let c=1;const beat=beatMs();
+  if(speak){await professorSay(phrase(chords[0].finger?FALAS.prepareNota:training.compasso===4?FALAS.prepare:FALAS.prepare.slice(1)));if(id!==lessonId)return;}
+  // Quem entra no meio do compasso ouve a contagem até a sua entrada. Os Santos: 1, 2, 3, 4, 1 e entra no 2.
+  const comp=training.compasso, s=chords[0].tempo||0, total=s===0?comp:s>=3?s:comp+s, beat=beatMs(); let c=1, at=performance.now()+400;
+  metroStop(); metroAlign(at+total*beat);
   const count=()=>{
     if(id!==lessonId)return;
-    if(c<=training.compasso){if(c===training.compasso){studentTurn(beat);if(canFlow()){window.missionRounds=0;flowStart(performance.now()+beat);}else setTimeout(()=>{if(id===lessonId)catchHeld();},beat);}beep(c===1?880:660,.15,.2);setCount(c);$("feedback").textContent="Contagem do professor: "+c;c++;setTimeout(count,beat);}
+    if(c<=total){
+      const n=(c-1)%comp+1; if(c===total){studentTurn(beat);if(canFlow()){window.missionRounds=0;flowStart(at+beat);}else setTimeout(()=>{if(id===lessonId)catchHeld();},beat);}
+      beep(n===1?880:660,.15,.2);setCount(n);$("feedback").textContent="Contagem do professor: "+n;c++;at+=beat;setTimeout(count,Math.max(0,at-performance.now()));
+    }
     else if(!flow&&step===0&&!held.size){$("feedback").textContent="Sua vez, Ivan.";setTimeout(()=>{if(id===lessonId&&$("linha").dataset.kind==="conta")setLine("");},400);}
   };
   setTimeout(count,400);
@@ -1663,18 +1710,18 @@ async function countIn(speak){
 
 
 // Metrônomo com tempos visíveis e leitura de fluidez
-let metroOn=false,metroTimer=null,beatNow=0;
+let metroOn=false,metroTimer=null,metroNext=0,beatNow=0;
 function metroTick(){
-  beatNow=beatNow%(training.compasso||4)+1;
+  const comp=training.compasso||4; beatNow=beatNow%comp+1;
   beep(beatNow===1?1046:784,.09,beatNow===1?.22:.13);
-  const dots=$("beatDots").children;
-  for(let i=0;i<4;i++){dots[i].textContent=i===beatNow-1?"●":"○";dots[i].style.color=i===0?"#2e7d32":"#8a6d2f";}
+  // Cada clique é marcado a partir do anterior. O andamento mais lento de um trecho também vale aqui.
+  const agora=performance.now(); metroNext+=beatMs(); if(metroNext<agora) metroNext=agora+beatMs();
+  metroTimer=setTimeout(metroTick,metroNext-agora);
 }
-function metroStart(){
-  clearInterval(metroTimer);beatNow=0;metroTick();
-  metroTimer=setInterval(metroTick,beatMs());
-}
-function metroStop(){clearInterval(metroTimer);metroTimer=null;const dots=$("beatDots").children;for(let i=0;i<4;i++)dots[i].textContent="○";}
+function metroStart(at,tempo){ clearTimeout(metroTimer); beatNow=tempo||0; metroNext=at||performance.now(); metroTimer=setTimeout(metroTick,Math.max(0,metroNext-performance.now())); }
+function metroStop(){ clearTimeout(metroTimer); metroTimer=null; }
+// O tempo 1 do metrônomo cai no tempo 1 da música.
+function metroAlign(at){ if(metroOn) metroStart(at,chords[0].tempo||0); }
 $("metroBtn").onclick=()=>{
   metroOn=!metroOn;
   $("metroBtn").textContent="Metrônomo: "+(metroOn?"ligado":"desligado");
@@ -1682,11 +1729,14 @@ $("metroBtn").onclick=()=>{
   else metroStop();
 };
 $("bpmSelect").onchange=()=>{showBpm();localStorage.setItem("tecladoIvanBpm",$("bpmSelect").value);showSub();if(metroOn)metroStart();};
-if(localStorage.getItem("tecladoIvanBpm")){$("bpmSelect").value=localStorage.getItem("tecladoIvanBpm");$("bpmMark").textContent=$("bpmSelect").value;}
+if([...$("bpmSelect").options].some(o=>o.value===localStorage.getItem("tecladoIvanBpm"))){$("bpmSelect").value=localStorage.getItem("tecladoIvanBpm");$("bpmMark").textContent=$("bpmSelect").value;}
 $("keepBtn").textContent=keepTime?"Ligado":"Desligado";
 $("flowBtn").textContent=flowOn?"Ligado":"Desligado";
 $("flowBtn").onclick=()=>{ flowOn=!flowOn; localStorage.setItem("tecladoIvanSemParar",flowOn?"on":"off"); $("flowBtn").textContent=flowOn?"Ligado":"Desligado"; if(flow) pauseLesson(); };
 $("keepBtn").onclick=()=>{ keepTime=!keepTime; localStorage.setItem("tecladoIvanSegurar",keepTime?"on":"off"); $("keepBtn").textContent=keepTime?"Ligado":"Desligado"; cancelPress(); };
+// Depois de um clique, o botão não fica com o foco: a barra de espaço é da aula.
+addEventListener("click",e=>{ const b=e.detail>0&&e.target.closest&&e.target.closest("button"); if(b) b.blur(); });
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",()=>setTimeout(()=>{ if(document.activeElement.tagName==="BUTTON"&&!document.querySelector("dialog[open]")) document.activeElement.blur(); if(d.id==="dlgTempo"){ clock=null; if(metroOn) metroStart(); } })));
 // Atalhos do Mac: espaço começa ou para, Esc para.
 function pauseLesson(){ stopLesson(); setState("pronto"); setLine(""); studentTurn(); }
 $("mainBtn").onclick=()=>{ const e=document.body.dataset.estado; $("mainBtn").blur();
@@ -1725,7 +1775,7 @@ $("exerciseStart").onclick=async()=>{
 // Parte 1: segurar uma tecla por 4 cliques. Parte 2: tocar junto com 8 cliques, para medir o atraso do caminho todo.
 let clock=null; const seg = ms => (ms/1000).toFixed(2).replace(".",",")+" s";
 function clockPaint(){ const c=clock; if(!c||!c.down) return; const b=(performance.now()-c.down)/833.33; [...$("clockBars").children].forEach((m,j)=>m.style.setProperty("--cheio",Math.max(0,Math.min(1,b-j)).toFixed(3))); if(b<4) requestAnimationFrame(clockPaint); else if(!c.full) c.full=performance.now(); }
-function clockOpen(){ pauseLesson(); $("dlgAjustes").close(); clock={fase:0}; $("clockBars").innerHTML="<i></i><i></i><i></i><i></i>"; $("clockSay").textContent="Primeiro, veja se a barra acompanha o seu dedo. Aperte uma tecla qualquer do Casio, segure até os 4 traços encherem e solte."; $("clockResult").textContent=""; $("clockNext").textContent="Próxima parte"; $("dlgTempo").showModal(); }
+function clockOpen(){ pauseLesson(); metroStop(); $("dlgAjustes").close(); clock={fase:0}; $("clockBars").innerHTML="<i></i><i></i><i></i><i></i>"; $("clockSay").textContent="Primeiro, veja se a barra acompanha o seu dedo. Aperte uma tecla qualquer do Casio, segure até os 4 traços encherem e solte."; $("clockResult").textContent=""; $("clockNext").textContent="Próxima parte"; $("dlgTempo").showModal(); }
 function clockKey(n,on){
   const c=clock, at=nowAt(); if(!c) return;
   if(c.fase===0){
@@ -1745,7 +1795,7 @@ function clockNext(){
     $("clockResult").innerHTML="Seus toques ficaram, em média, "+Math.abs(Math.round(m))+" milésimos "+(m<0?"antes":"depois")+" do clique. "+(lag>8?"<b>Já ajustei essa diferença</b> no modo Tocar sem parar.":"<b>Não precisa de ajuste.</b>"); },1200+12*833.33+500);
 }
 $("clockBtn").onclick=clockOpen; $("clockNext").onclick=clockNext;
-$("clockSave").onclick=()=>{ const t="Teclado do Ivan, versão 56\n"+navigator.userAgent+"\nAndamento "+$("bpmSelect").value+", atraso "+lag+", segurar "+keepTime+"\nLição "+$("trainTitle").textContent+", mão "+training.mao+"\n\n"+diary.map(l=>l.join("\t")).join("\n");
+$("clockSave").onclick=()=>{ const t="Teclado do Ivan, versão 57\n"+navigator.userAgent+"\nAndamento "+$("bpmSelect").value+", atraso "+lag+", segurar "+keepTime+"\nLição "+$("trainTitle").textContent+", mão "+training.mao+"\n\n"+diary.map(l=>l.join("\t")).join("\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"})); a.download="registro do teclado.txt"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); };
 const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
@@ -1755,18 +1805,19 @@ const fullBtn=document.getElementById("fullBtn"); if(fullBtn)fullBtn.onclick=()=
 function resume(){
   const saved=localStorage.getItem("tecladoIvanMissao"), idx=[...document.querySelectorAll("#aba-modulos .item b")].findIndex(b=>b.textContent===saved);
   const rounds=Number(localStorage.getItem("tecladoIvanMissionRounds")||0);
-  if(idx>=0 && localStorage.getItem("tecladoIvanUltimo")==="missao"){ openMission(idx); window.missionRounds=Math.min(rounds,1); showRounds(); }
+  if(idx>=0 && localStorage.getItem("tecladoIvanUltimo")==="missao"){ openMission(idx); window.missionRounds=Math.min(rounds,training.goal-1); localStorage.setItem("tecladoIvanMissionRounds",String(window.missionRounds)); showRounds(); }
   else {
     // Volta para a última lição aberta. Se ela já foi feita, abre a etapa seguinte.
     const [id,mao]=(localStorage.getItem("tecladoIvanLicao")||"").split(" "), i=TRILHA.findIndex(t=>t.id===id), livre=TRILHA.findIndex(t=>!doneHands(t).length);
     if(i>=0 && !doneHands(TRILHA[i]).includes(mao)) openStep(i,mao);
-    else if(i>=0 && (nextHand(mao)||i+1<TRILHA.length)) nextHand(mao)?openStep(i,nextHand(mao)):openStep(i+1);
+    else if(i>=0 && doneHands(TRILHA[i]).length<3) openStep(i,freshHand(TRILHA[i]));
+    else if(i>=0 && i+1<TRILHA.length) openStep(i+1,freshHand(TRILHA[i+1]));
     else if(livre>=0) openStep(livre); else openMission(idx>=0?idx:0);
   }
 }
 // Em um dia novo, a revisão vem antes. Dá para ir direto para a lição.
-{ const due=dueSpots(); if(due.length && localStorage.getItem("tecladoIvanRevisao")!==hoje()) openReview(due); else resume(); }
-openSongMenu(TRILHA[0].titulo,TRILHA[0].quem,[],0);
+{ cleanSpots(); const due=dueSpots(); if(due.length && localStorage.getItem("tecladoIvanRevisao")!==hoje()) openReview(due); else resume(); }
+renderSteps(); openSongMenu(TRILHA[0].titulo,TRILHA[0].quem,[],0);
 </script>
 </body>
 </html>
