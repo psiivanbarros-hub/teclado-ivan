@@ -14,7 +14,7 @@ if(!localStorage.tecladoIvanSegurar)localStorage.tecladoIvanSegurar="off";
 if(!localStorage.tecladoIvanUltimo){localStorage.tecladoIvanUltimo="missao";localStorage.tecladoIvanMissao="Missão 1, os 4 acordes";}
 navigator.requestMIDIAccess=async()=>({inputs:new Map([[1,inp]]),outputs:new Map()});
 window.inp=inp;window.on=n=>onv(n,70);window.onv=(n,v)=>inp.onmidimessage({data:[0x90,n,v],timeStamp:performance.now()});window.onAt=(n,ts)=>inp.onmidimessage({data:[0x90,n,70],timeStamp:ts});window.off=n=>inp.onmidimessage({data:[0x80,n,0],timeStamp:performance.now()});
-window.ch=a=>{a.forEach(on);a.forEach(off)};window.aula=async()=>{professorSay=async()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 1"))await zz(5)};window.zz=ms=>new Promise(r=>setTimeout(r,ms));
+window.ch=a=>{a.forEach(on);a.forEach(off)};window.comecaAula=async()=>{professorSay=async()=>{};startGuidedLesson();while(!document.querySelector("#feedback").textContent.startsWith("Contagem do professor: 1"))await zz(5)};window.zz=ms=>new Promise(r=>setTimeout(r,ms));
 if(!localStorage.tecladoIvanVoz)localStorage.tecladoIvanVoz="off";'''
 falhas = []
 def confere(nome, obtido, esperado):
@@ -70,10 +70,10 @@ with sync_playwright() as p:
     confere("recarregar mantém a missão", pg.evaluate('[document.querySelector("#trainTitle").textContent,currentMissionIdx,chords.map(c=>c.name).join()]'), ["Missão 8, tom de Sol", 7, "G,C,D,Em"])
 
     pg = nova()
-    r = pg.evaluate('''async()=>{await aula();await zz(650*4+400);const antes=midiHits;ch([60,64,67]);return [antes,midiHits,profile.chords.C.timeTotal]}''')
+    r = pg.evaluate('''async()=>{await comecaAula();await zz(650*4+400);const antes=midiHits;ch([60,64,67]);return [antes,midiHits,profile.chords.C.timeTotal]}''')
     confere("hesitação não inclui a aula", [r[0], r[1], r[2] < 1500], [0, 1, True])
     pg = nova()
-    r = pg.evaluate('''async()=>{await aula();await zz(650*4-80);ch([60,64,67]);await zz(300);return [midiHits,midiWrong,chords[step].name]}''')
+    r = pg.evaluate('''async()=>{await comecaAula();await zz(650*4-80);ch([60,64,67]);await zz(300);return [midiHits,midiWrong,chords[step].name]}''')
     confere("entrar no tempo 1, levemente adiantado, conta", r, [1, 0, "Am"])
     pg = nova('if(!localStorage.tecladoIvanPerfil)localStorage.tecladoIvanPerfil=JSON.stringify({chords:{C:{hits:3,wrong:2,timeTotal:50000}}});')
     confere("médias antigas recomeçam e acertos ficam", pg.evaluate("[profile.chords.C.hits,profile.chords.C.wrong,profile.chords.C.timeTotal]"), [3, 2, 0])
@@ -231,6 +231,39 @@ with sync_playwright() as p:
         c = b.new_context(viewport={"width":w,"height":h}, service_workers="block"); c.add_init_script(MIDI)
         c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
         confere(f"Noite Feliz inteira cabe em {w} por {h}, na lição e na música", g.evaluate("""()=>{"""+N+"""const ruins=[],ve=n=>["pronto","aula"].forEach(e=>{setState(e);chords.forEach((c,k)=>{step=k;renderSeq();setLine("Segure o Dó por 6 tempos, até os traços encherem.","hint");const f=document.querySelector(".folha"),q=document.querySelector(".frase.atual");if(document.documentElement.scrollHeight>innerHeight||f.scrollHeight>f.clientHeight+1||q.scrollWidth>q.clientWidth+1)ruins.push([n,e,k])})});["D","E","J"].forEach(m=>{openStep(N,m);ve(m)});openSong("Noite Feliz",["C"]);ve("música");return ruins.slice(0,4)}"""), [])
+    # Versão 58: professor que acompanha os padrões
+    SUPA = """window.pedidos=[];window.resp={resposta:"**Bom** trabalho \u2014 repita a frase 5.\\n[[abrir: noite D]]\\n[[lembrar: Treinar devagar]]\\n[[abrir: naoexiste]]",uso:{gasto:0.42,teto:5}};window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{}}),onAuthStateChange(){}},functions:{invoke:async(n,o)=>{pedidos.push(o.body);await new Promise(r=>setTimeout(r,60));return resp===null?{error:{}}:{data:resp}}},from:()=>({})})};"""
+    J = "localStorage.tecladoIvanSegurar='on';localStorage.tecladoIvanUltimo='passo';"
+    TOCA58 = """const toca=async ruim=>{beatMs=()=>60;for(const [k,c] of chords.slice().entries()){if(ruim&&c.line===1&&k%2===0){on(70);off(70)}c.midis.forEach(on);await zz(stepBeats(c)*60+12);c.midis.forEach(off);await zz(4)}await zz(900)};"""
+    pg = nova(J+SUPA)
+    confere("professor tem lugar no menu e sabe que ainda não viu aula", pg.evaluate("""()=>{const v=[...document.querySelectorAll("nav.abas button")].filter(b=>!b.hidden).map(b=>b.textContent);goTo("professor");return [v,getComputedStyle($("aba-professor")).display,achados().length,achados()[0].novo,pedidos.length]}"""), [["Aula","Músicas","Professor","Teoria","Progresso"],"grid",1,True,0])
+    r = pg.evaluate("async()=>{"+TOCA58+"openStep(3);await toca(true);const a=profile.aulas[0];return [profile.aulas.length,a.id,a.m,a.c,a.e,a.f,a.ok,a.k,aula.certas,getComputedStyle($('conversaAula')).display]}")
+    confere("aula vira um resumo com acertos, erros e frase difícil", r, [1,"ode","D",30,4,1,True,"passo",0,"block"])
+    r = pg.evaluate("""async()=>{$("conversaAula").click();await zz(300);const l=profile.conversa,b=[...document.querySelectorAll("#profLog button")];const c=pedidos[0].contexto;const a=[l.map(m=>m.w),l[0].x.includes("30 toques certos e 4 teclas erradas"),l[2].x,b.map(x=>x.textContent),profile.combinados,c.ultima_aula.frase_dificil,c.licao_aberta.frases[1].startsWith("frase 2: Dó dedo 1 (1)"),"perfil" in c,$("profNota").textContent.includes("US$ 0,42 de US$ 5")];goTo("treino");$("conversaAula").click();await zz(200);a.push(pedidos.length);b[0].click();a.push(TRILHA[training.idx].id,$("aba-treino").classList.contains("ativa"));return a}""")
+    confere("conversar sobre a aula: leitura, resposta limpa, treino que existe e combinado", r, [["prof","eu","prof"],True,"Bom trabalho, repita a frase 5.",["Abrir Noite Feliz, mão direita"],["Treinar devagar"],2,True,False,True,1,"noite",True])
+    r = pg.evaluate("""async()=>{const f=async(x,q)=>{resp=x;await askTutor(q);return profile.conversa.slice(-2)};const a=await f(null,"o que eu mais erro?"),b=await f({limite:"mes",uso:{gasto:5,teto:5}},"como foi a aula?"),c=await f({outra:1},"o que treinar hoje?");localStorage.tecladoIvanPerguntas=hoje()+" 40";const n=pedidos.length,d=await f({resposta:"x"},"oi");return [a[0].w,a[0].x.startsWith("Não consegui"),b[0].x.includes("limite de gasto deste mês"),b[1].x.includes("Ode à Alegria"),c[1].x.startsWith("Comece por este treino"),d[0].x.includes("40 perguntas"),pedidos.length-n]}""")
+    confere("sem internet, no teto ou no limite do dia, avisa e responde com o que sabe", r, ["aviso",True,True,True,True,True,0])
+    pg = nova(J+SUPA)
+    r = pg.evaluate("""()=>{const a=(o)=>Object.assign({q:Math.random()*1e12,d:hoje(),k:"passo",id:"ode",t:"Ode à Alegria",m:"D",min:5,c:40,e:1,s:0,p:0,at:0.1,ds:null,f:null,tr:[],ln:[],bpm:72,ok:true},o),tem=()=>achados().map(x=>x.tema);const o=[];
+      profile.aulas=[a(),a(),a(),a()];o.push(tem());
+      profile.aulas=[a({m:"E",e:9}),a({m:"E",e:8}),a(),a()];o.push(tem().includes("mao"));
+      profile.aulas=[a({f:2}),a({f:2}),a()];o.push(tem()[0],proximoTreino().texto);
+      profile.aulas=[a({s:9}),a({at:.8}),a({at:.7,s:9}),a({at:.9})];o.push(tem().includes("cedo"),tem().includes("atraso"));
+      profile.aulas=[a({ds:120}),a({ds:90}),a({ds:95})];o.push(tem().includes("ritmo"));
+      profile.aulas=[a({tr:[["Fá no lugar de Mi",3]]}),a({tr:[["Fá no lugar de Mi",2]]}),a()];o.push(achados().find(x=>x.tema==="troca").texto);
+      profile.aulas=[a({c:60}),a({c:60}),a({c:40,e:20,d:diaAntes(10)}),a({c:40,e:20,d:diaAntes(12)})];o.push(achados()[0].texto);
+      profile.aulas=[a({f:40,id:"noiteFeliz"}),a({f:40,id:"noiteFeliz"}),a()];o.push(tem().includes("frase"));return o}""")
+    confere("cada padrão só aparece quando os dados mostram", r, [["evolucao","rotina"],True,"frase","Ode à Alegria, frase 3, mão direita. Mais devagar, até sair limpo duas vezes.",True,True,True,"O erro que mais volta é Fá no lugar de Mi, 5 vezes.","Nesta semana, você acertou 98% dos toques. Antes eram 67%.",False])
+    pg = nova(J+SUPA)
+    confere("poucos toques não viram aula, e tocar em outra aba não conta", pg.evaluate("""async()=>{openStep(0);on(64);off(64);pauseLesson();const a=(profile.aulas||[]).length;goTo("professor");[64,62,60,62,64,64,64].forEach(n=>{on(n);off(n)});return [a,document.body.dataset.estado,aula.certas,held.size]}"""), [0,"pronto",0,0])
+    confere("sem parar também registra perdidas e atraso", pg.evaluate("""async()=>{localStorage.tecladoIvanSemParar="on";flowOn=true;beatMs=()=>200;openStep(0);professorSay=async()=>{};runDemo=d=>d();startGuidedLesson();while(!flow)await zz(2);const t0=flow.next,cs=chords.slice();let t=0;for(const [k,c] of cs.entries()){if(k!==3){await zz(Math.max(0,t0+t+50-performance.now()));c.midis.forEach(on);await zz(40);c.midis.forEach(off)}t+=stepBeats(c)*200}await zz(1400);const a=profile.aulas[0];return [a.p,a.c,Math.abs(a.ds-50)<25,a.ok]}"""), [1,25,True,True])
+    confere("nuvem junta aulas e conversa sem repetir", pg.evaluate("""()=>{const m=mergeProfile({aulas:[{q:3},{q:1}],conversa:[{q:1}],lida:3},{aulas:[{q:2},{q:1}],conversa:[{q:1},{q:2}],lida:1},true);return [m.aulas.map(x=>x.q),m.conversa.map(x=>x.q),m.lida]}"""), [[3,2,1],[1,2],3])
+    serv = (RAIZ/"servidor/professor-gemini/index.ts").read_text("utf-8").split("INSTRUCOES = `")[1].split("`;")[0]
+    confere("instruções do professor iguais no aplicativo e no servidor", pg.evaluate("COMO_RESPONDER") == serv, True)
+    for w, h in ((1280, 680), (1440, 820), (1920, 1000)):
+        c = b.new_context(viewport={"width":w,"height":h}, service_workers="block"); c.add_init_script(MIDI+J+SUPA)
+        c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
+        confere(f"professor cabe em {w} por {h}, e a última mensagem aparece inteira", g.evaluate("""()=>{for(let k=0;k<12;k++)diz(k%2?"prof":"eu","Uma resposta com algumas linhas de texto para ocupar espaço na conversa. ".repeat(3));goTo("professor");const l=$("profLog"),m=l.lastChild.getBoundingClientRect(),q=l.getBoundingClientRect();return [document.documentElement.scrollWidth<=innerWidth,m.bottom<=q.bottom+1,m.height>50,$("profSend").getBoundingClientRect().bottom<innerHeight]}"""), [True,True,True,True])
     # Tempo da nota: segurar é parte do acerto
     T = "localStorage.tecladoIvanSegurar='on';localStorage.tecladoIvanUltimo='passo';"
     toque = "const toque=async(n,ms)=>{[].concat(n).forEach(on);await zz(ms);[].concat(n).forEach(off)};const linha=()=>document.querySelector('#linha').textContent;"

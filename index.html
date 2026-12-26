@@ -154,7 +154,15 @@
   #songMenu{position:sticky;top:20px;padding-top:4px}#songMenu h1{font-size:44px}#menuArtist{color:var(--medio);font-size:19px;margin:6px 0 0}
   #menuChords{display:flex;margin:44px 0;border-left:3px solid var(--tinta)}#menuChords .m{padding-left:16px}#menuChords .ch{font:700 var(--f)/1.1 Besley,serif;color:var(--tinta)}#menuChords.muitos .nt{display:none}#menuChords .nt{font-size:17px}
   #menuStatus{margin-top:18px}.par{margin-top:30px;display:flex;gap:28px;align-items:center;font-size:18px}
-  .chat-log{display:flex;flex-direction:column;gap:14px;max-height:46vh;overflow:auto;margin:18px 0}
+  #aba-professor.ativa{display:grid;grid-template-columns:minmax(0,776fr) minmax(0,470fr);column-gap:56px;align-items:start}
+  #aba-professor .conversa{display:flex;flex-direction:column;height:calc(100vh - 130px);min-height:440px;border-right:1px solid var(--linha);padding-right:48px}
+  .chat-log{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;overflow:auto;margin:14px 0;padding-right:10px}
+  #aba-professor aside h2{font:600 24px/1.3 Besley,serif;margin:0 0 10px}#aba-professor aside h2:not(:first-child){margin-top:34px}#aba-professor aside p{margin:0 0 14px;font-size:18px}
+  #profPadroes p{padding:10px 0;margin:0!important;border-top:1px solid #E6D9BD}#profNota{font-size:15px;color:var(--medio);margin:12px 0 0}
+  #profCombinados div{display:flex;justify-content:space-between;gap:16px;align-items:center;border-top:1px solid #E6D9BD;font-size:18px}#profCombinados button{color:var(--vinho);min-height:44px;font-size:15px}
+  .chat-msg{flex:none}#aba-professor .chat-msg.tutor{font:400 19px/1.55 Besley,serif;color:var(--tinta)}
+  .chat-msg .principal{display:block;margin-top:12px;font:700 17px Hanken,sans-serif;height:44px}.chat-msg.aviso{color:var(--medio);font-size:16px}
+  #conversaAula{display:none}body[data-estado=concluida] #conversaAula{display:inline-block;font-size:18px}
   .chat-msg{max-width:62ch;white-space:pre-wrap}.chat-msg.me{align-self:flex-end;background:#EBDDBF;border-radius:8px;padding:10px 14px}.chat-msg.tutor{font:italic 500 19px/1.5 Besley,serif;color:var(--vinho)}
   .chips{display:flex;flex-wrap:wrap;gap:8px 26px;margin:8px 0 16px}.chip{text-decoration:underline;text-decoration-color:#BFA989;text-underline-offset:6px;min-height:40px}
   .chat-row{display:flex;gap:12px}.chat-row input{flex:1;min-height:48px}
@@ -173,7 +181,7 @@
 </head>
 <body data-estado="pronto">
 <header class="topo">
-  <nav class="abas" aria-label="Seções"><button data-aba="treino" class="ativa">Aula</button><button data-aba="musicas">Músicas</button><button data-aba="teoria">Teoria</button><button data-aba="progresso">Progresso</button><button data-aba="modulos" hidden>Caminho</button><button data-aba="professor" hidden>Professor</button></nav>
+  <nav class="abas" aria-label="Seções"><button data-aba="treino" class="ativa">Aula</button><button data-aba="musicas">Músicas</button><button data-aba="professor">Professor</button><button data-aba="teoria">Teoria</button><button data-aba="progresso">Progresso</button><button data-aba="modulos" hidden>Caminho</button></nav>
   <div id="updateBar" style="display:none">Versão nova disponível <button id="updateNow" class="elo">Atualizar agora</button></div>
   <button id="midiDot"><i></i><span id="midiDotText">Conectar o Casio</span></button>
 </header>
@@ -189,7 +197,7 @@
       <div id="historia"></div>
       <div class="rodape">
         <div id="linha"></div><span id="missionProgress">Volta 0 de 2</span>
-        <div class="elos"><button class="elo" id="abreAquecer">Aquecer a mão antes</button><button class="elo" id="abreCaminho">Escolher outra lição</button><button class="elo" id="abreAjustes">Ajustes da aula</button><button class="elo" id="abreProfessor">Perguntar ao professor</button></div>
+        <div class="elos"><button class="elo" id="abreAquecer">Aquecer a mão antes</button><button class="elo" id="abreCaminho">Escolher outra lição</button><button class="elo" id="abreAjustes">Ajustes da aula</button><button class="elo" id="abreProfessor">Perguntar ao professor</button></div><button class="elo" id="conversaAula">Conversar sobre esta aula</button>
       </div>
     </div>
     <div class="instrumento" id="instrumento">
@@ -215,7 +223,7 @@
     <div class="linha-ajuste"><span>Rever só o exemplo</span><button id="demoBtn">Ver exemplo</button></div>
     <div class="linha-ajuste"><span>Recomeçar a volta</span><button id="reset">Recomeçar</button></div>
     <div class="linha-ajuste"><span>Tela</span><button id="fullBtn">Tela cheia</button></div>
-    <div class="linha-ajuste"><span>Teclado do Ivan, versão 57</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
+    <div class="linha-ajuste"><span>Teclado do Ivan, versão 58</span><button id="checkUpdate"><span id="checkUpdateLabel">Atualizar</span></button></div>
     <div id="updateStatus" style="display:none"></div>
     <div id="installBar" class="linha-ajuste" style="display:none"><span>Abrir pelo ícone, como um programa</span><button id="installNow">Instalar no Mac</button></div>
         <button class="principal fecha" data-fecha>Pronto</button></dialog>
@@ -238,20 +246,22 @@
 <div class="par"><button id="menuTrain" class="principal">Tocar com o professor</button><button id="menuListen" class="elo">Ouvir antes</button></div><p id="menuStatus" style="color:var(--medio)"></p></div>
 </section>
 <section class="aba" id="aba-professor">
-    <h1>Professor</h1>
-    <p>Converse com o professor Gemini fora do treino. Ele conhece seu módulo, sua missão e seus padrões de erro.</p>
-    <div class="chat-panel">
-      <div class="chat-log" id="profLog"></div>
+    <div class="conversa">
+      <h1>Professor</h1>
+      <div class="chat-log" id="profLog" aria-live="polite"></div>
       <div class="chips">
-        <button class="chip" data-q="Qual é meu próximo passo no teclado?">Qual é meu próximo passo?</button>
-        <button class="chip" data-q="Como treino a troca entre F e G sem travar?">Treinar troca F e G</button>
-        <button class="chip" data-q="Explique campo harmônico de um jeito simples.">Campo harmônico simples</button>
+        <button class="chip" data-q="Como foi a minha última aula?">Como foi a última aula?</button>
+        <button class="chip" data-q="O que eu mais erro e como corrijo?">O que eu mais erro?</button>
+        <button class="chip" data-q="O que devo treinar hoje?">O que treino hoje?</button>
       </div>
-      <div class="chat-row">
-        <input id="profInput" type="text" placeholder="Pergunte ao professor">
-        <button id="profSend" class="principal">Perguntar</button>
-      </div>
+      <div class="chat-row"><input id="profInput" type="text" maxlength="600" aria-label="Sua pergunta" placeholder="Pergunte ou conte como foi"><button id="profMic" class="elo" hidden>Falar</button><button id="profSend" class="principal">Perguntar</button></div>
+      <p id="profNota">As respostas vêm do Gemini, do Google. Não escreva nada sobre pacientes aqui.</p>
     </div>
+    <aside>
+      <h2>O que percebi em você</h2><div id="profPadroes"></div>
+      <h2>Próximo treino</h2><p id="profTreinoTexto"></p><button id="profTreino" class="principal"></button>
+      <div id="profCombinados"></div>
+    </aside>
   </section>
   <section class="aba" id="aba-teoria">
 <h1>Teoria</h1>
@@ -295,7 +305,7 @@
 <section class="aba" id="aba-progresso">
 <h1>Progresso</h1>
 <div class="numeros"><div><b id="statHits">0</b><span>acertos hoje</span></div><div><b id="statWrong">0</b><span>notas erradas</span></div><div><b id="statPrecision">100%</b><span>precisão</span></div><div><b id="statStreak">0</b><span>acertos seguidos</span></div></div>
-<div class="modulo"><h2>O que o professor percebeu</h2><p id="professorInsight">Toque algumas voltas. Eu mostro aqui qual acorde pede mais atenção, qual nota você troca e onde sua mão já está segura.</p>
+<div class="modulo"><h2>O que o professor percebeu</h2><p id="professorInsight"></p><p><button class="elo" id="progressoProf">Conversar com o professor</button></p>
 <p id="midiLast" style="color:var(--medio)"></p><p style="color:var(--medio)">Teclas apertadas agora: <span id="now">nenhuma</span>. <span id="score"></span></p></div>
 <div class="modulo"><div class="nivel">Módulo Inicial</div><h2>Ao todo</h2>
 <div class="item"><span>Voltas completas</span><span id="progVoltas">0</span></div>
@@ -327,7 +337,12 @@ const diary=[]; const note=(o,a,b)=>{ diary.push([Math.round(performance.now()),
 let lag=Number(localStorage.getItem("tecladoIvanAtraso")||0);
 function newMission(){ return {hits:0,wrong:0,erros:{},forte:[],leve:[]}; }
 let stepWrong=0, earTimer=null; const lastVel={};
-function stumble(i){ mission.erros[i]=(mission.erros[i]||0)+1; }
+function stumble(i){ mission.erros[i]=(mission.erros[i]||0)+1; soma1(aula.linhas,chords[i].line||0); }
+// O que esta aula mostrou. Vira um resumo curto quando ela termina, para o professor acompanhar.
+function novaAula(){ return {ini:0,fim:0,certas:0,erradas:0,cedo:0,perdidas:0,atrasos:[],desvios:[],linhas:{},trocas:{},lentas:{},ok:false}; }
+let aula=novaAula();
+const soma1=(o,k)=>{ o[k]=(o[k]||0)+1; }, tocou=()=>{ const n=Date.now(); if(!aula.ini) aula.ini=n; aula.fim=n; };
+function erroAula(n,c){ aula.erradas++; tocou(); if(!c.livre) soma1(aula.trocas,names[n%12]+(c.finger?" no lugar de "+c.name:" no "+chordWord(c.name))); }
 let offer=null, flow=null, flowOn=localStorage.getItem("tecladoIvanSemParar")==="on";
 let training = {kind:"missao", title:"Missão 1, os 4 acordes", goal:2, mao:"D"};
 let viewHold = null, holdTimer = null, bannerTimer = null;
@@ -396,7 +411,7 @@ function startPress(){
   press.timer=setTimeout(finishPress,Math.max(0,at+beatsOf(c)*beatMs()-performance.now())); renderNow();
 }
 const pressedEnough = () => press && nowAt()-press.at >= beatsNeeded(chords[step])*beatMs();
-function releasedEarly(){ turn.early++; stumble(step); midiStreak=0; renderMidiStats(); const c=chords[step], d=beatsOf(c);
+function releasedEarly(){ turn.early++; aula.cedo++; tocou(); stumble(step); midiStreak=0; renderMidiStats(); const c=chords[step], d=beatsOf(c);
   setLine("Segure "+spoken(c)+(d<=1?" até o traço encher.":" por "+beatsText(d)+", até os traços encherem."),"hint");
   $("feedback").textContent="Você soltou antes do tempo. "+$("linha").textContent; }
 function breakPress(){
@@ -417,7 +432,7 @@ function catchHeld(){
 }
 function studentTurn(delay){ teaching=false; stepWrong=0; clearTimeout(earTimer); demoStop(); clearHold(); step=0; carried=new Set(held); carriedKey=""; freshNote=false; lastDone=null; chordStartedAt=lastPressAt=Date.now()+(delay||0); newTurn(); renderSeq(); renderNow(); feedbackForHeld(); }
 function beginTraining(kind,title,list,extra){
-  stopLesson(); offer=null; training=Object.assign({kind,title,goal:2,mao:"D",compasso:4,base:list},extra); missed=null; setView(training.view||training.mao); stepWrong=0; chords=withHand(list,training.mao); step=0; mission=newMission();
+  fechaAula(); stopLesson(); offer=null; training=Object.assign({kind,title,goal:2,mao:"D",compasso:4,base:list},extra); missed=null; setView(training.view||training.mao); stepWrong=0; chords=withHand(list,training.mao); step=0; mission=newMission();
   window.missionRounds=0; if(kind==="missao") localStorage.setItem("tecladoIvanMissionRounds","0");
   if(kind==="missao"||kind==="passo") localStorage.setItem("tecladoIvanUltimo",kind);
   $("trainTitle").textContent=title; showRounds(); showSub(); showHands(); showBpm(); setState("pronto"); setLine("");
@@ -458,23 +473,7 @@ function migrateProfile(){
 }
 function saveProfile(){ localStorage.setItem("tecladoIvanPerfil", JSON.stringify(profile)); }
 function chordProfile(name){ profile.chords[name] = profile.chords[name] || {hits:0,wrong:0,timeTotal:0,timedHits:0}; return profile.chords[name]; }
-function professorInsight(){
-  const entries = Object.entries(profile.chords).filter(([,v])=>v.hits+v.wrong>0);
-  if(!entries.length || midiHits+midiWrong<4) return;
-  const weak = [...entries].sort((a,b)=>(b[1].wrong/Math.max(1,b[1].hits+b[1].wrong))-(a[1].wrong/Math.max(1,a[1].hits+a[1].wrong)))[0];
-  const strong = [...entries].filter(([,v])=>v.hits>0).sort((a,b)=>a[1].wrong-b[1].wrong || b[1].hits-a[1].hits)[0];
-  const slow = [...entries].filter(([,v])=>v.timedHits>0).sort((a,b)=>(b[1].timeTotal/b[1].timedHits)-(a[1].timeTotal/a[1].timedHits))[0];
-  const wrongNote = Object.entries(profile.wrongNotes).sort((a,b)=>b[1]-a[1])[0];
-  const avgVel = profile.velocities.length ? Math.round(profile.velocities.reduce((a,b)=>a+b,0)/profile.velocities.length) : null;
-  let text = "";
-  if(strong) text += "Sua mão já está mais segura no "+strong[0]+". ";
-  if(weak && weak[1].wrong>0) text += "O ponto que mais pede atenção é o "+weak[0]+", com "+weak[1].wrong+" nota(s) errada(s) nele. ";
-  if(wrongNote) text += "A nota que você mais troca é "+wrongNote[0]+", então vale olhar a mão virtual antes de descer os dedos nesse trecho. ";
-  if(slow) text += "Você hesita mais para montar o "+slow[0]+", em média "+(slow[1].timeTotal/slow[1].timedHits/1000).toFixed(1).replace(".",",")+" segundos. ";
-  if(avgVel!==null) text += (avgVel>95 ? "Seu toque está bem firme, tenta relaxar o pulso para não endurecer a mão. " : avgVel<45 ? "Seu toque está bem leve, pode apoiar o peso dos dedos com mais confiança. " : "A força do seu toque está equilibrada. ");
-  text += "Próximo microtreino que eu te passo: 4 trocas lentas só do acorde mais difícil, preparando a mão no ar antes de apertar. Quando ele ficar fácil, eu avanço a missão.";
-  $("professorInsight").textContent = text;
-}
+function professorInsight(){ const a=achados(); $("professorInsight").textContent=a.slice(0,2).map(x=>x.texto).join(" "); }
 function renderMidiStats(){ const total=midiHits*3+midiWrong; $("statHits").textContent=midiHits; $("statWrong").textContent=midiWrong; $("statPrecision").textContent=(total?Math.round(midiHits*3/total*100):100)+"%"; $("statStreak").textContent=midiStreak; $("midiLast").textContent="Última tecla ouvida pelo MIDI: "+lastMidiEvent; }
 const $ = id => document.getElementById(id);
 
@@ -605,7 +604,7 @@ function flowStart(at){
 }
 function flowStep(){
   const n=chords.length;
-  if(flow.k>=0 && !flow.hit){ missedSteps.add(step); stumble(step); chordProfile(chords[step].name).wrong++; mission.wrong++; midiStreak=0; }
+  if(flow.k>=0 && !flow.hit){ missedSteps.add(step); aula.perdidas++; stumble(step); chordProfile(chords[step].name).wrong++; mission.wrong++; midiStreak=0; }
   flow.k++;
   if(flow.k>=flow.total) return flowEnd();
   if(performance.now()-flow.heard>12000){ pauseLesson(); setLine("Parei a música para esperar você. Comece de novo quando quiser.","hint"); return; }
@@ -621,7 +620,7 @@ function flowStep(){
 }
 function flowCheck(){
   const c=chords[step]; if(flow.k<0||flow.hit||!keeps(c,flow.got)) return;
-  flow.hit=true; noteForce(c); flow.hits++; midiHits++; midiStreak++; mission.hits++; chordProfile(c.name).hits++; renderMidiStats(); renderSeq();
+  flow.hit=true; aula.certas++; tocou(); aula.desvios.push(flow.heard-flow.start); noteForce(c); flow.hits++; midiHits++; midiStreak++; mission.hits++; chordProfile(c.name).hits++; renderMidiStats(); renderSeq();
 }
 function flowNote(note){
   const pc=code(note), n=chords.length, now=nowAt()-lag, cur=flow.k>=0?chords[step]:null, next=flow.k+1<flow.total?chords[(flow.k+1)%n]:null;
@@ -629,11 +628,11 @@ function flowNote(note){
   const near=flow.next-now<Math.min(beatMs()*.4,cur?(flow.next-flow.start)*.5:1e9);
   if(cur && cur.pcs.includes(pc) && !flow.got.has(pc)){ flow.got.add(pc); flowCheck(); }
   else if(next && near && next.pcs.includes(pc)) flow.early.add(pc);
-  else if(cur && !cur.pcs.includes(pc) && !otherHeight(pc,cur)){ midiWrong++; midiStreak=0; mission.wrong++; stumble(step); lastMidiEvent=noteOf(pc)+" fora do lugar"; renderMidiStats(); }
+  else if(cur && !cur.pcs.includes(pc) && !otherHeight(pc,cur)){ erroAula(note,cur); midiWrong++; midiStreak=0; mission.wrong++; stumble(step); lastMidiEvent=noteOf(pc)+" fora do lugar"; renderMidiStats(); }
 }
 function flowEnd(){
   const hits=flow.hits, total=flow.total, marks=missedSteps; clearTimeout(flow.timer); flow=null; missedSteps=marks; rounds++; localStorage.setItem("tecladoIvanVoltas",String(rounds));
-  step=0; sheetDone=true; finishedTurn=null; newTurn(); saveProfile(); syncProgress(); professorInsight();
+  step=0; sheetDone=true; finishedTurn=null; newTurn(); saveProfile(); syncProgress();
   finishRun({hits,total}); renderSeq(); renderNow();
 }
 // ---------- Folha de música ----------
@@ -644,7 +643,7 @@ const COMPASSOS={"Noite Feliz":3};
 const strokes = beats => { let h=""; for(let j=0;j<beats;j++) h+='<i style="--j:'+j+(beats-j<1?';--d:'+(beats-j)+'" class="meio"':'"')+'></i>'; return h; };
 let sheetOf=null, sheetDone=false, circled=-1;
 let endedAt=0;
-function setState(e){ if(e==="concluida"&&document.body.dataset.estado!==e) endedAt=performance.now(); document.body.dataset.estado=e; if(e!=="fim") circled=-1; if(e!=="fim"&&e!=="concluida") sheetDone=false;
+function setState(e){ if(e==="concluida"&&document.body.dataset.estado!==e) { endedAt=performance.now(); aula.ok=true; fechaAula(); } document.body.dataset.estado=e; if(e!=="fim") circled=-1; if(e!=="fim"&&e!=="concluida") sheetDone=false;
   const end=e==="concluida"?endChoices():null, side=end?end.side:training.kind==="trecho"&&training.fila&&e==="pronto"?{seguir:"Ir direto para a lição",go:leaveReview}:null;
   $("mainBtn").textContent=e==="fim"?"Tocar outra volta":end?end.main.nome:"Começar a aula";
   $("pular").classList.toggle("tem",!!side); if(side){ $("pular").textContent=side.seguir; $("pular").onclick=side.go; } }
@@ -757,6 +756,8 @@ function finishPress(){
   const at=Date.now()-(performance.now()-press.at), early=[...press.early].filter(n=>held.has(n)); cancelPress();
   noteForce(chords[step]); stepWrong=0; note("nota completa",chords[step].name,Date.now()-Math.round(at));
   const done=chords[step], doneStep=step, cp=chordProfile(done.name), full=beatsOf(done)*beatMs();
+  aula.certas++; tocou();
+  if(doneStep>0&&!training.ouvido&&!done.livre){ const antes=stepBeats(chords[doneStep-1]), d=(at-lastPressAt)/beatMs()-antes; if(d<8){ aula.atrasos.push(d); if(d>.5&&antes+d>antes*1.3) soma1(aula.lentas,(done.finger?"":"o ")+(done.finger?done.name:chordWord(done.name))); } }
   if(doneStep>0) turn.gaps.push({name:done.name,s:Math.max(0,at-lastPressAt)/1000}); mission.hits++; lastPressAt=at;
   midiHits++; midiStreak++; cp.hits++; cp.timedHits=(cp.timedHits||0)+1; cp.timeTotal+=Math.max(0,at-chordStartedAt); chordStartedAt=keepTime?at+full:at;
   // Quem já apertou a próxima nota no tempo não precisa apertar de novo.
@@ -765,7 +766,7 @@ function finishPress(){
   pendingRound=step===0;
   if(pendingRound){ rounds++; localStorage.setItem("tecladoIvanVoltas", String(rounds)); }
   if($("linha").dataset.kind==="hint") lineTimer=setTimeout(()=>setLine(""),1200); else setLine("");
-  saveProfile(); renderMidiStats(); professorInsight(); if(pendingRound) syncProgress();
+  saveProfile(); renderMidiStats(); if(pendingRound) syncProgress();
   const banner=$("hitBanner");
   banner.textContent="✓ Acertou "+(done.finger?"a nota ":"o ")+done.name; banner.style.display="block";
   clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ banner.style.display="none"; },1000);
@@ -789,6 +790,7 @@ function onMidi(event){
   const ts=event.timeStamp, agora=performance.now(); eventAt=ts>0&&agora-ts>=0&&agora-ts<400?ts:agora;
   if(command===0x90&&velocity>0) note("aperta",names[n%12]+n,velocity); else if(command===0x80||command===0x90) note("solta",names[n%12]+n);
   if($("dlgTempo").open) return clockKey(n,command===0x90&&velocity>0);
+  if(!$("aba-treino").classList.contains("ativa")){ if(command===0x90&&velocity>0){ held.add(n); carried.add(n); } else { held.delete(n); carried.delete(n); } renderNow(); eventAt=0; return; }
   if(command===0x90 && velocity>0 && !held.has(n)) takeTurn(n);
   if(flow && !teaching && command===0x90 && velocity>0){ stopVoice(); if(!held.has(n)){ held.add(n); lastVel[n]=velocity; flowNote(n); } renderNow(); return; }
   if(flow && !teaching && (command===0x80||command===0x90)){ held.delete(n); carried.delete(n); renderNow(); return; }
@@ -806,7 +808,7 @@ function onMidi(event){
         if(pressedEnough()){ held.add(n); lastVel[n]=velocity; finishPress(); renderNow(); return; }
         lastMidiEvent=noteOf(pc)+" um pouco cedo"; setLine("Espere, "+spoken(target)+" dura "+beatsText(beatsOf(target))+".","hint"); }
       else if(target.pcs.includes(pc) || otherHeight(pc,target)){ lastMidiEvent=noteOf(pc)+" certa em "+target.name; }
-      else { midiWrong++; stepWrong++; midiStreak=0; lastMidiEvent=noteOf(pc)+" errada, não entra em "+target.name; chordProfile(target.name).wrong++; mission.wrong++; stumble(step); turn.wrongTotal++; turn.wrong[target.name]=(turn.wrong[target.name]||0)+1; if(window.guidedLesson && turn.wrong[target.name]===2) sayWhenQuiet(FALAS.erroRepetido,900); profile.wrongNotes[noteOf(pc)]=(profile.wrongNotes[noteOf(pc)]||0)+1; professorInsight(); }
+      else { erroAula(n,target); midiWrong++; stepWrong++; midiStreak=0; lastMidiEvent=noteOf(pc)+" errada, não entra em "+target.name; chordProfile(target.name).wrong++; mission.wrong++; stumble(step); turn.wrongTotal++; turn.wrong[target.name]=(turn.wrong[target.name]||0)+1; if(window.guidedLesson && turn.wrong[target.name]===2) sayWhenQuiet(FALAS.erroRepetido,900); profile.wrongNotes[noteOf(pc)]=(profile.wrongNotes[noteOf(pc)]||0)+1; }
       saveProfile(); renderMidiStats();
     }
     held.add(n); lastVel[n]=velocity;
@@ -858,25 +860,6 @@ async function autoConnect(){
 }
 window.addEventListener("load", autoConnect);
 $("reset").addEventListener("click", ()=>{ held.clear(); pauseLesson(); });
-function addChat(text, who){
-  ["profLog"].forEach(id=>{const log=$(id); if(!log) return; const div=document.createElement("div"); div.className="chat-msg "+who; div.textContent=text; log.appendChild(div); log.scrollTop=log.scrollHeight;});
-}
-function chordContext(){
-  const c=chords[step];
-  return {c, notes:[...new Set(c.pcs.map(noteOf))]};
-}
-function tutorAnswer(q){
-  const {c,notes}=chordContext();
-  const text=q.toLowerCase();
-  if(c.finger) return "Aqui, a nota "+c.name+" é do "+fingerText(c)+". Encoste o dedo na tecla verde, confira na mão desenhada e aperte só ele, com o pulso solto.";
-  if(text.includes("esquerda")) return "A mão esquerda entra depois que a direita já sabe a lição, Ivan. Na tela de início da lição, escolha Mão esquerda e, quando ela estiver firme, As duas juntas. Nas duas juntas, a esquerda toca só a nota grave do acorde, com o dedo 5.";
-  if(text.includes("troca")||text.includes("travando")||text.includes("trava")) return "Treina a troca sozinha, bem devagar. Toca "+c.name+", solta, prepara a mão no próximo acorde olhando a mão virtual, e só então aperta. Faz 4 trocas lentas sem errar. Velocidade vem depois, o segredo é preparar a mão no ar antes de descer.";
-  if(text.includes("dura")||text.includes("tensão")||text.includes("tensao")||text.includes("dor")) return "Para, solta os ombros e sacode as mãos por 5 segundos. Depois volta com dedos curvos, como segurando uma bolinha, pulso solto e só o peso do dedo na tecla, sem empurrar. Se doer, para o treino na hora e me conta aqui na conversa.";
-  if(text.includes("ritmo")||text.includes("contar")||text.includes("tempo")) return "Conta em voz alta 1, 2, 3, 4 em cada acorde, bem devagar e sempre igual. Aperta o acorde no 1 e segura até o 4. Quando a contagem ficar firme, a troca entra no tempo certo quase sozinha.";
-  if(text.includes("nota")||text.includes("tecla")&&text.includes("onde")) return "No "+c.name+", as teclas são "+notes.join(", ")+". Olha as teclas verdes no desenho, elas estão na mesma ordem da esquerda para a direita. O nome de cada nota também está escrito na tecla.";
-  if(training.mao!=="D") return "Vamos por partes, Ivan. No acorde "+c.name+" que está na tela, use "+fingerText(c).replace(/^dedos/,"os dedos").replace(/^dedo /,"o dedo ")+". As notas são "+c.notes+". Encoste os dedos nas teclas sem apertar, confira na mão desenhada e só depois aperte tudo junto, contando 1, 2, 3, 4.";
-  return "Vamos por partes, Ivan. No acorde "+c.name+" que está na tela, coloca a mão direita assim: polegar, dedo 1, no "+notes[0]+". Dedo médio, dedo 3, no "+notes[1]+". Mindinho, dedo 5, no "+notes[2]+". Os dedos 2 e 4 ficam levantados, descansando. Primeiro encosta os três dedos nas teclas sem apertar, confere na mão virtual, e só depois aperta os três juntos, contando 1, 2, 3, 4.";
-}
 const SUPA_URL="https://igzjepswvrbzsbwxfcnq.supabase.co";
 const SUPA_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlnemplcHN3dnJienNid3hmY25xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxODQxNTcsImV4cCI6MjExMzc2MDE1N30.Jt3voPMfltgW6mzqxrYCBi70Fe2A8P553o2in39u0Gc";
 const supa=(window.supabase)?window.supabase.createClient(SUPA_URL,SUPA_ANON):null;
@@ -891,6 +874,8 @@ function mergeProfile(a,b,aqui){
   out.licoes={}; [um(a),um(b)].forEach(l=>Object.entries(l).forEach(([id,m])=>{ out.licoes[id]=MAOS.filter(x=>(out.licoes[id]||"").includes(x)||m.includes(x)).join(""); })); delete out.passos;
   out.chords={}; [menos.chords||{},mais.chords||{}].forEach(l=>Object.entries(l).forEach(([n,c])=>{ const o=out.chords[n]; if(!o||c.hits+c.wrong>=o.hits+o.wrong) out.chords[n]=c; }));
   out.wrongNotes={}; [a.wrongNotes||{},b.wrongNotes||{}].forEach(l=>Object.entries(l).forEach(([n,v])=>{ out.wrongNotes[n]=Math.max(out.wrongNotes[n]||0,v); }));
+  const porHora=(k,n,novo)=>{ const v=new Map(); [...(a[k]||[]),...(b[k]||[])].forEach(x=>v.set(x.q,x)); const l=[...v.values()].sort((x,y)=>x.q-y.q); return novo?l.reverse().slice(0,n):l.slice(-n); };
+  out.aulas=porHora("aulas",80,true); out.conversa=porHora("conversa",40,false); out.lida=Math.max(a.lida||0,b.lida||0);
   out.velocities=(mais.velocities&&mais.velocities.length?mais:menos).velocities||[]; out.revisar=mais.revisar||[]; return out;
 }
 async function loadProgress(){
@@ -943,24 +928,134 @@ if(supa){ supa.auth.onAuthStateChange(async(event,session)=>{
   }
 });}
 initAuth();
+// ---------- Padrões ----------
+const media=l=>{ const s=[...l].sort((a,b)=>a-b); return s.length?s[Math.floor(s.length/2)]:null; };
+const MAOTXT={D:"a mão direita",E:"a mão esquerda",J:"as duas mãos"}, conta=(n,um,varios)=>n+" "+(n===1?um:varios), pct=x=>Math.round(x*100)+"%";
+const diaAntes=n=>{ const d=new Date(); d.setDate(d.getDate()-n); return d.toLocaleDateString("sv"); };
+// Guarda o resumo da aula. Menos de 6 toques não diz nada sobre ninguém.
+function fechaAula(){
+  const a=aula, t=training; aula=novaAula(); if(a.certas+a.erradas<6) return null;
+  const pior=Object.entries(a.linhas).sort((x,y)=>y[1]-x[1])[0], linhas=new Set(chords.map(c=>c.line||0)).size, top=(o,k)=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,k);
+  const id=t.kind==="passo"?TRILHA[t.idx].id:t.kind==="missao"?"m"+(window.currentMissionIdx||0):t.kind==="trecho"?t.item.id:null;
+  const r={q:Date.now(),d:hoje(),k:t.kind,id,t:t.title,m:t.mao,min:Math.max(1,Math.round((a.fim-a.ini)/60000)),c:a.certas,e:a.erradas,s:a.cedo,p:a.perdidas,at:a.atrasos.length>5?+media(a.atrasos).toFixed(2):null,ds:a.desvios.length>5?Math.round(media(a.desvios)):null,
+    f:pior&&pior[1]>1?(t.kind==="trecho"?t.item.linha??null:linhas>1?+pior[0]:null):null,tr:top(a.trocas,3),ln:top(a.lentas,2),bpm:Math.round(60000/beatMs()),ok:a.ok};
+  profile.aulas=[r,...(profile.aulas||[]).filter(x=>x.q!==r.q)].slice(0,80); saveProfile(); syncProgress(); return r;
+}
+addEventListener("pagehide",fechaAula);
+const junta=l=>{ const s=k=>l.reduce((a,r)=>a+(r[k]||0),0), c=s("c"), e=s("e"), p=s("p"), n=c+e+p; return {c,e,p,s:s("s"),n,certo:n?c/n:0}; };
+const somaPares=(l,k)=>{ const o={}; l.forEach(r=>(r[k]||[]).forEach(([n,v])=>{ o[n]=(o[n]||0)+v; })); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
+// O que se repete nas aulas. Só fala quando há toques suficientes para não ser acaso.
+function achados(){
+  const todas=(profile.aulas||[]).filter(r=>r.d>=diaAntes(35)), l=todas.slice(0,25), tot=junta(l), out=[];
+  if(l.length<3||tot.n<60) return [{texto:l.length?"Ainda estou conhecendo você. Com mais "+conta(Math.max(1,3-l.length),"aula","aulas")+", já consigo mostrar os seus padrões.":"Ainda não vi você tocar nesta versão. Faça uma lição e volte aqui.",novo:true}];
+  const sem=junta(todas.filter(r=>r.d>diaAntes(7))), ant=junta(todas.filter(r=>r.d<=diaAntes(7))), meio=Math.ceil(l.length/2), [x,y,quando]=sem.n>=60&&ant.n>=60?[sem,ant,"Nesta semana"]:[junta(l.slice(0,meio)),junta(l.slice(meio)),"Nas últimas aulas"];
+  if(x.n>=40&&y.n>=40){ const d=x.certo-y.certo; out.push({peso:Math.abs(d)>=.03?9:3,tema:"evolucao",texto:Math.abs(d)<.03?quando+", você manteve "+pct(x.certo)+" de toques certos.":quando+", você acertou "+pct(x.certo)+" dos toques. Antes eram "+pct(y.certo)+"."+(d<0?" Música nova costuma causar isso, então vale ir mais devagar.":"")}); }
+  const [D,E]=["D","E"].map(m=>junta(l.filter(r=>r.m===m)));
+  if(D.n>=30&&E.n>=30){ const fraca=E.certo<D.certo?["esquerda",E,D]:["direita",D,E], a=1-fraca[1].certo, b=1-fraca[2].certo; if(a>=.06&&a>=b*1.5) out.push({peso:8,tema:"mao",texto:"A mão "+fraca[0]+" erra mais: "+pct(a)+" dos toques, contra "+pct(b)+" da outra."}); }
+  const vezes={}; l.forEach(r=>{ if(r.id&&r.f!=null){ const k=r.id+" "+r.m+" "+r.f; (vezes[k]=vezes[k]||[]).push(r); } });
+  const rep=Object.values(vezes).filter(v=>v.length>1).sort((a,b)=>b.length-a.length)[0];
+  if(rep){ const r=rep[0], it={id:r.id,mao:r.m,linha:r.f}; if(spotOk(it)) out.push({peso:8.5,tema:"frase",texto:"A frase "+(r.f+1)+" de "+spotOwner(it)+" travou em "+rep.length+" aulas.",spot:it}); }
+  const troca=somaPares(l,"tr")[0]; if(troca&&troca[1]>=4) out.push({peso:7,tema:"troca",texto:"O erro que mais volta é "+troca[0]+", "+troca[1]+" vezes."});
+  const lenta=somaPares(l,"ln")[0]; if(lenta&&lenta[1]>=4) out.push({peso:6.5,tema:"lenta",texto:"A mão demora mais para chegar "+(lenta[0].startsWith("o ")?"n"+lenta[0]:"em "+lenta[0])+"."});
+  if(tot.s>=5&&tot.s/tot.c>.1) out.push({peso:7.5,tema:"cedo",texto:"Você costuma soltar a tecla antes da hora: "+tot.s+" vezes em "+tot.c+" notas."});
+  const at=media(l.filter(r=>r.at!=null).map(r=>r.at)); if(l.filter(r=>r.at!=null).length>2&&at>.35) out.push({peso:6,tema:"atraso",texto:"Entre uma nota e outra, você demora em média "+at.toFixed(1).replace(".",",")+" tempo a mais. A mão ainda procura a próxima tecla."});
+  const ds=l.filter(r=>r.ds!=null).map(r=>r.ds), md=media(ds); if(ds.length>1&&Math.abs(md)>60) out.push({peso:6,tema:"ritmo",texto:"Quando a música não espera, você entra um pouco "+(md>0?"atrasado":"adiantado")+", cerca de "+Math.abs(md)+" milésimos."});
+  const dias=new Set(todas.filter(r=>r.d>diaAntes(7)).map(r=>r.d)).size; out.push({peso:2,tema:"rotina",texto:"Você tocou em "+conta(dias,"dia","dias")+" nos últimos 7."});
+  return out.sort((a,b)=>b.peso-a.peso).slice(0,5);
+}
+// O treino que mais ajuda agora: o que se repete, depois a revisão, depois a mão que falta, depois a lição seguinte.
+function proximoTreino(){
+  const a=achados().find(x=>x.spot), it=a?a.spot:(profile.revisar||[]).filter(spotOk)[0], maos={D:"mão direita",E:"mão esquerda",J:"as duas mãos"};
+  if(it) return {nome:"Treinar este pedaço",texto:(it.troca?"De "+it.troca[0]+" para "+it.troca[1]:spotOwner(it)+", frase "+(it.linha+1))+", "+maos[it.mao]+". Mais devagar, até sair limpo duas vezes.",go:()=>openSpot(it)};
+  let i=TRILHA.findIndex(t=>doneHands(t).length&&doneHands(t).length<3); if(i<0) i=TRILHA.findIndex(t=>!doneHands(t).length);
+  if(i>=0){ const m=freshHand(TRILHA[i]); return {nome:"Abrir a lição",texto:TRILHA[i].titulo+", "+maos[m]+".",go:()=>openStep(i,m)}; }
+  return {nome:"Ver as missões",texto:"As músicas da trilha estão completas. Siga pelas missões.",go:()=>goTo("modulos")};
+}
+// Leitura da aula, feita no próprio computador, sem internet e sem custo.
+function leitura(r){
+  const n=r.c+r.e+r.p, certo=r.c/n, antes=(profile.aulas||[]).find(x=>x.q<r.q&&x.id===r.id&&x.t===r.t&&x.m===r.m&&r.id), p=[];
+  p.push((r.ok?"Você foi até o fim de ":"Você treinou ")+r.t+" com "+MAOTXT[r.m]+", por "+conta(r.min,"minuto","minutos")+". Foram "+conta(r.c,"toque certo","toques certos")+(r.e?" e "+conta(r.e,"tecla errada","teclas erradas"):", sem nenhuma tecla errada")+(r.p?", e "+conta(r.p,"nota ficou","notas ficaram")+" para trás":"")+".");
+  if(antes){ const a=antes.c/(antes.c+antes.e+antes.p), d=certo-a; if(Math.abs(d)>=.03) p.push(d>0?"Melhorou: da outra vez foram "+pct(a)+" certos, agora "+pct(certo)+".":"Da outra vez saiu mais limpo, "+pct(a)+" contra "+pct(certo)+" agora."); }
+  if(r.f!=null) p.push("O que mais pediu atenção foi a frase "+(r.f+1)+".");
+  if(r.tr[0]&&r.tr[0][1]>1) p.push("O erro que se repetiu foi "+r.tr[0][0]+".");
+  else if(r.s>2&&r.s>r.c*.1) p.push("Em "+r.s+" notas você soltou antes da hora.");
+  else if(r.ln[0]&&r.ln[0][1]>1) p.push("A mão demorou mais para chegar "+(r.ln[0][0].startsWith("o ")?"n"+r.ln[0][0]:"em "+r.ln[0][0])+".");
+  else if(certo>=.95&&r.ok) p.push("Está firme.");
+  return p.join(" ");
+}
+// ---------- Conversa com o professor ----------
+const COMO_RESPONDER="Você é o professor de teclado do Ivan. Ele é adulto e iniciante, tem um Casio CT-X5000 e quer tocar louvor com a família cantando.\nUse os dados que chegam com a pergunta: última aula, aulas recentes, padrões, combinados e lição aberta. Eles foram medidos pelo teclado.\nComo responder:\n- Português brasileiro simples, com calor e firmeza de bom professor. No máximo 120 palavras, em frases curtas e texto corrido, sem títulos, listas, asteriscos ou emojis.\n- Não use travessão nem palavras no diminutivo.\n- Comece pela resposta. Quando falar do treino dele, cite um dado concreto dos padrões e proponha um só ajuste, com o que fazer, quantas vezes e em que andamento.\n- Se os dados forem poucos, diga isso. Nunca invente número, aula, nota ou dedo.\n- O teclado informa tecla, força e tempo. Ele não informa qual dedo foi usado nem a postura. Não afirme que viu a mão. Pergunte.\n- Notas e dedos da lição aberta estão nos dados. Para outra música, só ensine notas, acordes ou dedilhado se tiver certeza. Na dúvida, diga que precisa conferir na cifra.\n- Seja honesto quando algo não estiver bom. Elogie só o que os dados mostram.\n- Dor, formigamento ou perda de força: peça para parar e procurar um profissional de saúde.\n- Fale só de música, estudo e do aplicativo. Não reproduza letras de músicas.\nNo fim, se fizer sentido, acrescente em linha separada:\n- [[abrir: id mão]] para oferecer um treino do catálogo, por exemplo [[abrir: ode E]]. Mão D é direita, E é esquerda e J é as duas juntas. Missões não levam mão: [[abrir: m13]].\n- [[lembrar: frase curta]] só quando vocês combinarem algo que valha para as próximas aulas.";
+let profOcupado=false;
+function diz(quem,texto,ac){ const m={q:Date.now()+Math.random(),w:quem,x:texto}; if(ac) m.ac=ac; profile.conversa=[...(profile.conversa||[]),m].slice(-40); saveProfile(); renderConversa(); return m; }
+// Só vira botão o que existe no aplicativo.
+function treinoDe(ac){
+  const p=String(ac||"").trim().split(/\s+/); let m;
+  if(m=/^m(\d+)$/.exec(p[0])){ const i=+m[1]-1; return i>=0&&i<missionSeq.length?{nome:"Abrir "+missionTitle(i).split(",")[0],go:()=>openMission(i)}:null; }
+  const i=TRILHA.findIndex(t=>t.id===p[0]); if(i<0) return null; const mao=MAOS.includes(p[1])?p[1]:freshHand(TRILHA[i]);
+  return {nome:"Abrir "+TRILHA[i].titulo+", "+{D:"mão direita",E:"mão esquerda",J:"duas mãos"}[mao],go:()=>openStep(i,mao)};
+}
+function renderConversa(){
+  const log=$("profLog"); log.innerHTML=""; const põe=(cls,x)=>{ const d=document.createElement("div"); d.className="chat-msg "+cls; d.textContent=x; log.appendChild(d); return d; };
+  const l=profile.conversa||[]; if(!l.length) põe("tutor","Oi, Ivan. Pode perguntar sobre a lição, a mão, um acorde ou o que treinar. Depois de cada aula, eu conto aqui o que percebi.");
+  l.forEach(m=>{ const d=põe(m.w==="eu"?"me":m.w==="aviso"?"aviso":"tutor",m.x), b=m.ac&&treinoDe(m.ac); if(b){ const e=document.createElement("button"); e.className="principal"; e.textContent=b.nome; e.onclick=b.go; d.appendChild(e); } });
+  if(profOcupado) põe("tutor","Pensando..."); log.scrollTop=log.scrollHeight; $("profSend").disabled=profOcupado;
+}
+function renderProf(){
+  const pad=$("profPadroes"); pad.innerHTML=""; achados().slice(0,4).forEach(a=>{ const p=document.createElement("p"); p.textContent=a.texto; pad.appendChild(p); });
+  const pr=proximoTreino(); $("profTreinoTexto").textContent=pr.texto; $("profTreino").textContent=pr.nome; $("profTreino").onclick=pr.go;
+  const box=$("profCombinados"), l=profile.combinados||[]; box.innerHTML=l.length?"<h2 style='margin-top:34px'>O que combinamos</h2>":"";
+  l.forEach((c,i)=>{ const d=document.createElement("div"), s=document.createElement("span"), b=document.createElement("button"); s.textContent=c; b.textContent="Tirar"; b.onclick=()=>{ profile.combinados=l.filter((_,k)=>k!==i); saveProfile(); syncProgress(); renderProf(); }; d.append(s,b); box.appendChild(d); });
+  renderConversa();
+}
+// Ao abrir, a leitura da última aula já está na conversa.
+function abreProf(){ const r=(profile.aulas||[])[0]; if(r&&r.q>(profile.lida||0)){ profile.lida=r.q; diz("prof",leitura(r)); } renderProf(); }
+// O professor recebe os padrões e a lição, não o histórico inteiro.
+function contextoProf(){
+  const c=chords[step]||chords[0], aulaTxt=r=>({dia:r.d,treino:r.t,mao:r.m,minutos:r.min,certas:r.c,teclas_erradas:r.e,soltou_cedo:r.s,perdidas:r.p,atraso_em_tempos:r.at,desvio_ms:r.ds,frase_dificil:r.f==null?null:r.f+1,erros_repetidos:r.tr,demorou_em:r.ln,por_minuto:r.bpm,completa:r.ok}), l=profile.aulas||[], linhas=[];
+  if(!training.ouvido) chords.slice(0,60).forEach(x=>{ const i=x.line||0; (linhas[i]=linhas[i]||[]).push(handsOf(x).map(h=>(h.lado==="E"?"esq ":"")+h.midis.map((m,k)=>names[m%12]+(h.dedos[k]?" dedo "+h.dedos[k]:"")).join("+")).join(" e ")+" ("+String(beatsOf(x)).replace(".",",")+")"); });
+  return {como_responder:COMO_RESPONDER,hoje:hoje(),missao:training.title,ultima_aula:l[0]?aulaTxt(l[0]):null,aulas_recentes:l.slice(1,9).map(aulaTxt),padroes:achados().map(a=>a.texto),combinados:profile.combinados||[],
+    licao_aberta:{titulo:training.title,mao:training.mao,tempos_por_compasso:training.compasso,andamento:Number($("bpmSelect").value),frases:training.ouvido?"treino de ouvido, não revele as notas":linhas.filter(Boolean).map((x,i)=>"frase "+(i+1)+": "+x.join(", "))},
+    acorde_atual:c.name,catalogo:TRILHA.map(t=>t.id+": "+t.titulo+(doneHands(t).length?", feitas "+doneHands(t).join(""):"")).concat(missionSeq.map((_,i)=>"m"+(i+1)+": "+missionTitle(i))),
+    conversa:(profile.conversa||[]).filter(m=>m.w!=="aviso").slice(-9,-1).map(m=>({quem:m.w==="eu"?"aluno":"professor",texto:m.x}))};
+}
+function leResposta(x){
+  let ac=null; const lembrar=[]; x=x.replace(/\[\[\s*(abrir|lembrar)\s*:\s*([^\]]+)\]\]/gi,(_,q,v)=>{ if(q.toLowerCase()==="abrir"){ if(!ac&&treinoDe(v)) ac=v.trim(); } else lembrar.push(v.trim().slice(0,140)); return ""; });
+  return {ac,lembrar,texto:x.replace(/\[\[[^\]]*\]\]/g,"").replace(/\*\*?|^#+\s*/gm,"").replace(/\s*[\u2014\u2013]\s*/g,", ").replace(/\n{3,}/g,"\n\n").trim()};
+}
+// Sem o Gemini, responde com o que o aplicativo já sabe, e avisa.
+function semGemini(q,motivo){
+  const x=q.toLowerCase(), r=(profile.aulas||[])[0], a=achados(); let resp;
+  if(/aula/.test(x)&&r) resp=leitura(r); else if(/erro|erra|padr/.test(x)) resp=a.map(y=>y.texto).join(" "); else if(/trein|hoje|pr[oó]xim/.test(x)){ const p=proximoTreino(); resp="Comece por este treino: "+p.texto; }
+  else if(/\bd[oó]r|d[oó]i|dormente|formig/.test(x)) resp="Pare agora, solte os ombros e descanse a mão. Se a dor voltar ou houver formigamento ou perda de força, não treine e procure um profissional de saúde.";
+  else resp="Essa pergunta eu só consigo responder com a ligação. Guarde e tente de novo daqui a pouco.";
+  diz("aviso",motivo); diz("prof",resp);
+}
 async function askTutor(q){
-  const question=(q||"").trim(); if(!question) return;
-  addChat(question,"me");
-  if(supa){
-    addChat("Pensando...","tutor");
-    try{
-      const {c,notes}=chordContext();
-      const contexto={missao:training.title,acorde_atual:c.name,notas:notes,dedos:fingerText(c),acordes_certos:midiHits,notas_erradas:midiWrong,ultima_tecla:lastMidiEvent,voltas:rounds,perfil:profile};
-      const {data,error}=await supa.functions.invoke("professor-gemini",{body:{pergunta:question,contexto}});
-      const log=$("profLog"); if(log.lastChild) log.removeChild(log.lastChild);
-      if(!error&&data&&data.resposta){ addChat(data.resposta,"tutor"); try{if(supaUser)await supa.from("duvidas").insert({user_id:supaUser.id,pergunta:question,resposta:data.resposta,contexto});}catch(e){} return; }
-    }catch(e){ const log=$("profLog"); if(log.lastChild&&log.lastChild.textContent==="Pensando...") log.removeChild(log.lastChild); }
-  }
-  setTimeout(()=>addChat(tutorAnswer(question),"tutor"),250);
+  const question=(q||"").trim().slice(0,600); if(!question||profOcupado) return;
+  diz("eu",question); const dia=hoje(), [d,n]=(localStorage.getItem("tecladoIvanPerguntas")||"").split(" "), feitas=d===dia?+n:0;
+  if(!supa) return semGemini(question,"Sem ligação com o professor agora.");
+  if(feitas>=40) return semGemini(question,"Chegamos ao limite de 40 perguntas por dia. Amanhã eu volto a conversar.");
+  localStorage.setItem("tecladoIvanPerguntas",dia+" "+(feitas+1)); profOcupado=true; renderConversa(); let data=null; const contexto=contextoProf();
+  try{ const r=await Promise.race([supa.functions.invoke("professor-gemini",{body:{pergunta:question,contexto}}),new Promise((_,no)=>setTimeout(()=>no(new Error("demorou")),30000))]); if(!r.error) data=r.data; }catch(e){}
+  profOcupado=false;
+  if(data&&data.uso&&data.uso.gasto!=null) $("profNota").textContent="As respostas vêm do Gemini, do Google. Não escreva nada sobre pacientes aqui. Gasto do mês: US$ "+Number(data.uso.gasto).toFixed(2).replace(".",",")+" de US$ "+data.uso.teto+".";
+  if(data&&data.limite) return semGemini(question,data.limite==="dia"?"Chegamos ao limite de perguntas de hoje. Amanhã eu volto a conversar.":"O limite de gasto deste mês foi atingido. No mês que vem eu volto a conversar.");
+  if(!data||!data.resposta) return semGemini(question,"Não consegui falar com o professor agora.");
+  const {ac,lembrar,texto}=leResposta(String(data.resposta)); if(!texto) return semGemini(question,"Não consegui falar com o professor agora.");
+  if(lembrar.length) profile.combinados=[...new Set([...lembrar,...(profile.combinados||[])])].slice(0,6);
+  diz("prof",texto,ac); renderProf(); syncProgress();
+  try{ if(supaUser) await supa.from("duvidas").insert({user_id:supaUser.id,pergunta:question,resposta:texto,contexto:{missao:contexto.missao,padroes:contexto.padroes}}); }catch(e){}
 }
 document.querySelectorAll(".chip").forEach(chip=>chip.onclick=()=>askTutor(chip.dataset.q));
 $("profInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("profSend").click();});
-addChat("Oi, Ivan. Se travar na mão, nos dedos ou na troca de acorde, pergunta aqui que eu te mostro o caminho na hora.","tutor");
+$("conversaAula").onclick=()=>{ goTo("professor"); const r=(profile.aulas||[])[0]; if(r&&profile.comentada!==r.q){ profile.comentada=r.q; askTutor("O que você achou desta aula e o que eu ajusto agora?"); } };
+$("progressoProf").onclick=()=>goTo("professor");
+// Perguntar falando: o Chrome transforma a fala em texto.
+{ const Fala=window.SpeechRecognition||window.webkitSpeechRecognition, b=$("profMic"); let rec=null;
+  if(Fala){ b.hidden=false; b.onclick=()=>{ if(rec){ rec.stop(); return; } rec=new Fala(); rec.lang="pt-BR"; rec.interimResults=true; let erro="";
+    rec.onresult=e=>{ $("profInput").value=[...e.results].map(r=>r[0].transcript).join("").slice(0,600); }; rec.onerror=e=>{ erro=e.error; };
+    rec.onend=()=>{ rec=null; b.textContent="Falar"; if(erro){ if(erro!=="aborted") diz("aviso",erro==="not-allowed"?"O Chrome não liberou o microfone. Dá para liberar no cadeado ao lado do endereço.":"Não ouvi. Tente de novo ou escreva."); } else if($("profInput").value.trim()) $("profSend").click(); };
+    b.textContent="Ouvindo, toque para parar"; $("profInput").value=""; rec.start(); }; } }
 migrateProfile(); buildKeyboard(); renderSeq(); renderNow();
 let deferredInstall=null;
 const jaInstalado=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
@@ -984,7 +1079,7 @@ $("checkUpdate").onclick=async()=>{
   try{
     const r=await fetch("version.json?agora="+Date.now(),{cache:"no-store"});
     const v=await r.json();
-    if(v && v.version>57){
+    if(v && v.version>58){
       status.style.display="block"; status.textContent="Tem versão nova, a "+v.version+". Atualizando agora.";
       if("serviceWorker" in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(x=>x.unregister())); }
       if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==VOICE_CACHE).map(k=>caches.delete(k))); }
@@ -1002,10 +1097,11 @@ $("updateNow").onclick=async()=>{
   else location.reload();
 };
 document.querySelectorAll("nav.abas button").forEach(b=>{b.onclick=()=>{
-  if(b.dataset.aba!=="treino"&&document.body.dataset.estado==="aula") pauseLesson();
+  if(b.dataset.aba!=="treino"){ if(document.body.dataset.estado==="aula") pauseLesson(); else fechaAula(); }
   document.querySelectorAll("nav.abas button").forEach(x=>x.classList.toggle("ativa",x===b));
   document.querySelectorAll(".aba").forEach(s=>s.classList.toggle("ativa",s.id==="aba-"+b.dataset.aba));
   if(b.dataset.aba==="progresso"){const v=Number(localStorage.getItem("tecladoIvanVoltas")||0);document.getElementById("progVoltas").textContent=v;document.getElementById("progPontos").textContent=v*10;}
+  if(b.dataset.aba==="professor") abreProf(); if(b.dataset.aba==="progresso") professorInsight();
   window.scrollTo({top:0});
 };});
 const profSend=document.getElementById("profSend");
@@ -1738,7 +1834,7 @@ $("keepBtn").onclick=()=>{ keepTime=!keepTime; localStorage.setItem("tecladoIvan
 addEventListener("click",e=>{ const b=e.detail>0&&e.target.closest&&e.target.closest("button"); if(b) b.blur(); });
 document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",()=>setTimeout(()=>{ if(document.activeElement.tagName==="BUTTON"&&!document.querySelector("dialog[open]")) document.activeElement.blur(); if(d.id==="dlgTempo"){ clock=null; if(metroOn) metroStart(); } })));
 // Atalhos do Mac: espaço começa ou para, Esc para.
-function pauseLesson(){ stopLesson(); setState("pronto"); setLine(""); studentTurn(); }
+function pauseLesson(){ fechaAula(); stopLesson(); setState("pronto"); setLine(""); studentTurn(); }
 $("mainBtn").onclick=()=>{ const e=document.body.dataset.estado; $("mainBtn").blur();
   if(e==="fim") countIn(false); else if(e==="concluida") endChoices().main.go(); else startGuidedLesson(); };
 addEventListener("keydown",e=>{
@@ -1795,7 +1891,7 @@ function clockNext(){
     $("clockResult").innerHTML="Seus toques ficaram, em média, "+Math.abs(Math.round(m))+" milésimos "+(m<0?"antes":"depois")+" do clique. "+(lag>8?"<b>Já ajustei essa diferença</b> no modo Tocar sem parar.":"<b>Não precisa de ajuste.</b>"); },1200+12*833.33+500);
 }
 $("clockBtn").onclick=clockOpen; $("clockNext").onclick=clockNext;
-$("clockSave").onclick=()=>{ const t="Teclado do Ivan, versão 57\n"+navigator.userAgent+"\nAndamento "+$("bpmSelect").value+", atraso "+lag+", segurar "+keepTime+"\nLição "+$("trainTitle").textContent+", mão "+training.mao+"\n\n"+diary.map(l=>l.join("\t")).join("\n");
+$("clockSave").onclick=()=>{ const t="Teclado do Ivan, versão 58\n"+navigator.userAgent+"\nAndamento "+$("bpmSelect").value+", atraso "+lag+", segurar "+keepTime+"\nLição "+$("trainTitle").textContent+", mão "+training.mao+"\n\n"+diary.map(l=>l.join("\t")).join("\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"})); a.download="registro do teclado.txt"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); };
 const googleBtn=document.getElementById("googleBtn");
 if(googleBtn){googleBtn.onclick=async()=>{if(!supa)return;const {error}=await supa.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://psiivanbarros-hub.github.io/teclado-ivan/"}});if(error)document.getElementById("syncStatus").textContent="Não abriu o Google: "+error.message;};}
