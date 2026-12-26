@@ -74,7 +74,9 @@ export async function atende(req, env, busca) {
   try { await banco("professor_ajustar", { p_dia: vaga.dia, p_diferenca: gasto - reserva }); } catch (e) { console.error(String(e)); }
 
   const partes = (dados && dados.candidates && dados.candidates[0] && dados.candidates[0].content && dados.candidates[0].content.parts) || [];
-  const resposta = partes.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
+  let resposta = partes.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
+  // A versão 57 ainda não entende os marcadores de treino. Eles só seguem para quem mandou o catálogo.
+  if (!(corpo.contexto && corpo.contexto.catalogo)) resposta = resposta.replace(/\[\[[^\]]*\]\]/g, "").trim();
   if (falha || !resposta) { console.error(falha || "resposta vazia"); return responde({ erro: "sem resposta" }, 502); }
   return responde({ resposta, uso: { gasto: Math.round((vaga.gasto - reserva + gasto) * 1000) / 1000, teto } });
 }

@@ -36,6 +36,8 @@ await db.exec("update professor_uso set chamadas = 40"); { const n = chamadas; c
 await db.exec("update professor_uso set chamadas = 1, gasto = 4.9"); { const rs = await Promise.all(Array.from({ length: 12 }, () => pede({ pergunta: "a" }))); const sim = rs.filter((r) => r[1].resposta).length; confere("doze perguntas juntas perto do teto nunca passam de 5 dólares", [sim > 0, sim < 12, (await gasto()) <= 5], [true, true, true]); }
 await db.exec("update professor_uso set gasto = 5"); { const n = chamadas; const r = await pede({ pergunta: "a" }); confere("teto do mês", [r[1].limite, chamadas - n], ["mes", 0]); }
 await db.exec("update professor_uso set dia = dia - 40"); confere("mês novo libera", (await pede({ pergunta: "a" }))[1].resposta, "ok");
+gemini.corpo.candidates[0].content.parts[0].text = "Treine. [[abrir: ode E]]";
+confere("aplicativo antigo não recebe marcador, o novo recebe", [(await pede({ pergunta: "a" }))[1].resposta, (await pede({ pergunta: "a", contexto: { catalogo: ["ode"] } }))[1].resposta], ["Treine.", "Treine. [[abrir: ode E]]"]);
 bancoFora = true; { const n = chamadas; confere("sem controle de gasto, não pergunta", [(await pede({ pergunta: "a" }))[0], chamadas - n], [503, 0]); }
 let negado = false; try { await db.exec("set role anon; select public.professor_reservar(0,5,40)"); } catch { negado = true; } await db.exec("reset role");
 confere("visitante não mexe no controle de gasto", negado, true);
